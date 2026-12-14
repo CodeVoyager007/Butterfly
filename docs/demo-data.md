@@ -125,6 +125,9 @@ A smaller follow-up sprint where the same pattern starts again.
 | Confluence space | `PAYDOCS` (Payments Docs), page "Payments spec: Refunds" linked from PAY-7..PAY-11 |
 | v2.4 live sprint | not seeded yet: run on Dec 18 or 19 |
 
+Real IDs for demo mode (spec page `393217`, v2.3 version `10000` on site vs `10023` in the fixture) are in
+[src/shared/demo-site.json](../src/shared/demo-site.json).
+
 Teammates need an invite to this site (Humema Israr: site admin → invite by email) so Faria Mustaqim can
 install the Forge app here.
 
