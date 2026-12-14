@@ -42,4 +42,4 @@ Screenshot / GIF / `forge logs` snippet:
 
 ## Acceptance criteria (fix)
 - [ ] 
-- [ ] Verified by Humema
+- [ ] Verified by Humema Israr

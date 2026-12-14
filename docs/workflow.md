@@ -65,7 +65,7 @@ Until the backend is ready, import the files in `src/shared/mock/` directly.
 
 ```mermaid
 flowchart LR
-  H[Humema<br/>types · demo data · docs · QA]
+  H[Humema Israr<br/>types · demo data · docs · QA]
   F[Faria<br/>backend]
   A[Ayesha<br/>AI + Rovo]
   S[Sadaqat<br/>frontend]
@@ -96,7 +96,7 @@ gantt
   dateFormat YYYY-MM-DD
   axisFormat %b %d
 
-  section Humema
+  section Humema Israr
   Repo, types, demo method, architecture   :done, h1, 2026-12-15, 1d
   Seed dev site + workflow diagram         :h2, 2026-12-16, 2d
   Test timeline on real data               :h3, 2026-12-18, 1d
@@ -151,7 +151,7 @@ gitGraph
   branch frontend/rewind-slider
   commit id: "slider on mock JSON"
   checkout main
-  merge backend/timeline-builder id: "PR #1 (Humema + 1)"
+  merge backend/timeline-builder id: "PR #1 (Humema Israr + 1)"
   branch ai/question-detection
   commit id: "label comments"
   checkout main
@@ -167,11 +167,11 @@ flowchart LR
   B[Branch area/name] --> C[Commits] --> R[Rebase on main] --> PR[Open PR<br/>template filled]
   PR --> CI{typecheck + tests pass?}
   CI -- no --> C
-  CI -- yes --> HR[Humema review<br/>contract + QA check]
+  CI -- yes --> HR[Humema Israr review<br/>contract + QA check]
   HR --> OR[1 more approval]
   OR --> M[Squash merge to main]
   M --> D[forge deploy to dev site]
-  D --> T[Humema smoke test<br/>→ bugs as GitHub issues]
+  D --> T[Humema Israr smoke test<br/>→ bugs as GitHub issues]
 ```
 
 ### B4. Definition of done (any task)
@@ -187,18 +187,18 @@ flowchart LR
 | Time (Karachi) | What |
 | --- | --- |
 | 11:00 | 15-min check-in: done / next / waiting on |
-| all day | PRs, Humema reviews within 2 hours |
-| 21:00 | `main` deployed to dev site, Humema smoke test, bugs filed |
+| all day | PRs, Humema Israr reviews within 2 hours |
+| 21:00 | `main` deployed to dev site, Humema Israr smoke test, bugs filed |
 
 ### B6. Gates (checkpoints the test plan signs off)
 
 | Gate | Date (Karachi) | Must be true | Signed off by |
 | --- | --- | --- | --- |
-| G0 | Dec 15 | Repo + types on `main`; app installs on dev site; Forge LLM test call works; Rovo visible (yes/no recorded) | Humema |
-| G1 | Dec 16 | `npm run demo:check` passes; mock JSON loads in the frontend | Humema |
-| G2 | Dec 18 | Vertical slice on v2.3: pick release → timeline → at least 1 finding | Humema + Faria |
-| G3 | Dec 19 | Replay, ranked findings, what-if and source links correct on v2.3 (match `v2.3-analysis.expected.json`) | Humema |
-| G4 | Dec 20 | Rovo answers "Why did v2.3 slip?" with citations; explanations render; no P0 bugs | Humema + Ayesha |
+| G0 | Dec 15 | Repo + types on `main`; app installs on dev site; Forge LLM test call works; Rovo visible (yes/no recorded) | Humema Israr |
+| G1 | Dec 16 | `npm run demo:check` passes; mock JSON loads in the frontend | Humema Israr |
+| G2 | Dec 18 | Vertical slice on v2.3: pick release → timeline → at least 1 finding | Humema Israr + Faria |
+| G3 | Dec 19 | Replay, ranked findings, what-if and source links correct on v2.3 (match `v2.3-analysis.expected.json`) | Humema Israr |
+| G4 | Dec 20 | Rovo answers "Why did v2.3 slip?" with citations; explanations render; no P0 bugs | Humema Israr + Ayesha |
 | G5 | Dec 21 | Full smoke + Rovo checks pass twice; P0 = 0, P1 = 0; demo rehearsal under 5 min. **Feature freeze 14:00.** | Team |
 | G6 | Dec 22 | Clean deploy works; video uploaded; Devpost submitted | Team |
 

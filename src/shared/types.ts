@@ -2,7 +2,7 @@
  * Butterfly shared data contracts.
  *
  * EVERY part of the app imports from this file: backend (Faria), AI (Ayesha),
- * frontend (Sadaqat), demo data + tests (Humema).
+ * frontend (Sadaqat), demo data + tests (Humema Israr).
  *
  * Rules:
  *  - Change this file only through a PR that tags all four people.

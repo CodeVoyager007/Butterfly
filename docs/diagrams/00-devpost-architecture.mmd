@@ -1,0 +1,34 @@
+flowchart LR
+  subgraph SRC["Atlassian data"]
+    J[("Jira<br/>status changes · comments<br/>links · versions")]
+    C[("Confluence<br/>page versions · comments")]
+  end
+
+  subgraph APP["Butterfly · Atlassian Forge app"]
+    direction LR
+    T["1 · Timeline<br/>every event, day by day"]
+    W["2 · Waiting map<br/>questions · reviews · blockers"]
+    M["3 · Critical path + what-if<br/><b>plain calculation</b>"]
+    E["4 · Explain<br/><b>Forge LLM</b> labels + 1 sentence"]
+    K[("Forge storage<br/>cache")]
+  end
+
+  subgraph OUT["What the team sees"]
+    R["Rewind slider<br/>board replays, line turns red"]
+    F["The butterfly<br/>'Day 3 question, unanswered 6 days'"]
+    WI["What if<br/>'ship ~9 days earlier'"]
+    RO["Rovo agent<br/>'Why did v2.3 slip?'"]
+    WA["Never again<br/>live warning on issues"]
+  end
+
+  J --> T
+  C --> T
+  T --> W --> M --> E --> K
+  K --> R & F & WI & RO & WA
+
+  classDef src fill:#DEEBFF,stroke:#0052CC,color:#172B4D
+  classDef app fill:#E3FCEF,stroke:#00875A,color:#172B4D
+  classDef out fill:#FFF0B3,stroke:#FF8B00,color:#172B4D
+  class J,C src
+  class T,W,M,E,K app
+  class R,F,WI,RO,WA out

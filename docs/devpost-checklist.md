@@ -12,7 +12,7 @@
 - [ ] Demo video (YouTube, < 5 min) linked.
 - [ ] Repo link: https://github.com/CodeVoyager007/Butterfly
 - [ ] Screenshots (timeline replay, finding with evidence, what-if, Rovo answer).
-- [ ] Architecture image/diagram.
+- [ ] Architecture image: `docs/diagrams/00-devpost-architecture.png`
 
 ## Demo video beats (< 5 min)
 1. Hook (20s): v2.3 shipped 11 days late; team blamed testing.

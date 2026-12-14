@@ -1,6 +1,6 @@
 # Test Plan
 
-Owner: **Humema** (QA). Everyone runs checks in their area; Humema verifies and signs off gates.
+Owner: **Humema Israr** (QA). Everyone runs checks in their area; Humema Israr verifies and signs off gates.
 
 ## 1. Quality goals
 - The v2.3 demo path never breaks.
@@ -15,8 +15,8 @@ Owner: **Humema** (QA). Everyone runs checks in their area; Humema verifies and 
 | --- | --- | --- | --- | --- |
 | Typecheck | `npm run typecheck` | Every PR | PR author | No TS errors |
 | Unit tests (math/logic) | `npm test` | Every PR touching backend/ai | Faria/Ayesha | All pass |
-| Demo fixture check | `npm run demo:check` | G1 and after story/scoring change | Humema/Faria | Butterfly = Q1; red herrings ~0; end day matches |
-| Fixture generation | `npm run demo:fixture` | After story change | Humema | Mock JSON regenerated cleanly |
+| Demo fixture check | `npm run demo:check` | G1 and after story/scoring change | Humema Israr/Faria | Butterfly = Q1; red herrings ~0; end day matches |
+| Fixture generation | `npm run demo:fixture` | After story change | Humema Israr | Mock JSON regenerated cleanly |
 
 ### B. Manual smoke (daily from G2)
 Run on dev site (`forge tunnel` / deployed dev):
@@ -61,8 +61,8 @@ Run on dev site (`forge tunnel` / deployed dev):
 
 - Log every bug as GitHub Issue using Bug template.
 - Labels: `bug`, `P0|P1|P2`, `area:backend|ai|frontend|seed|docs`.
-- Humema triages daily.
-- Fixing dev moves issue to In Review; Humema verifies then closes.
+- Humema Israr triages daily.
+- Fixing dev moves issue to In Review; Humema Israr verifies then closes.
 
 ### Severity guide
 - **P0:** demo path broken, crash, wrong butterfly, cannot deploy.

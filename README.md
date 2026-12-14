@@ -2,7 +2,7 @@
 
 **Find the one small moment that made your release late.**
 
-**Team:** Humema (QA, docs & architecture) · Ayesha (AI) · Faria (Backend) · Sadaqat (Frontend)
+**Team:** Humema Israr (QA, docs & architecture) · Ayesha (AI) · Faria (Backend) · Sadaqat (Frontend)
 
 Butterfly rewinds a project's Jira and Confluence history day by day and finds the moment that
 caused the slip: an unanswered spec question, a ticket stuck waiting for review, a decision made in a
@@ -44,11 +44,11 @@ src/
   index.ts            resolvers and handlers entry              (Faria)
   backend/            collect, timeline, waits, critical path   (Faria)
   ai/                 labels, answer matching, explanations      (Ayesha)
-  shared/types.ts     data contracts, EVERYONE imports these     (Humema, agreed by all)
-  shared/mock/        fake JSON in the real shapes for the UI    (Humema)
+  shared/types.ts     data contracts, EVERYONE imports these     (Humema Israr, agreed by all)
+  shared/mock/        fake JSON in the real shapes for the UI    (Humema Israr)
 static/frontend/      Custom UI (React + Vite)                   (Sadaqat)
-scripts/seed/         demo data: story, fixture, Jira seeding    (Humema)
-docs/                 architecture, workflow, test plan, Devpost (Humema)
+scripts/seed/         demo data: story, fixture, Jira seeding    (Humema Israr)
+docs/                 architecture, workflow, test plan, Devpost (Humema Israr)
 ```
 
 ## Docs
@@ -79,7 +79,7 @@ forge tunnel               # live reload while developing
 
 | Person | Role |
 | --- | --- |
-| Humema | QA, docs and architecture |
+| Humema Israr | QA, docs and architecture |
 | Ayesha | AI lead (Forge LLM, Rovo) |
 | Faria | Backend lead (Forge functions, data, math) |
 | Sadaqat | Frontend lead (Custom UI) |
