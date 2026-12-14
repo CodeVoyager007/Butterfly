@@ -13,8 +13,8 @@ Owner: **Humema Israr** (QA). Everyone runs checks in their area; Humema Israr v
 ### A. Automated / script checks
 | Check | Command | When | Owner | Pass |
 | --- | --- | --- | --- | --- |
-| Typecheck | `npm run typecheck` | Before every push | Pusher | No TS errors |
-| Unit tests (math/logic) | `npm test` | Before every push touching backend/ai | Faria Mustaqim/Ayesha Mughal | All pass |
+| Typecheck | `npm run typecheck` | Every PR | PR author | No TS errors |
+| Unit tests (math/logic) | `npm test` | Every PR touching backend/ai | Faria Mustaqim/Ayesha Mughal | All pass |
 | Demo fixture check | `npm run demo:check` | G1 and after story/scoring change | Humema Israr/Faria Mustaqim | Butterfly = Q1; red herrings ~0; end day matches |
 | Fixture generation | `npm run demo:fixture` | After story change | Humema Israr | Mock JSON regenerated cleanly |
 

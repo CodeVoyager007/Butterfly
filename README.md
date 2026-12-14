@@ -60,7 +60,7 @@ docs/                 architecture, workflow, test plan, Devpost (Humema Israr)
 - [Test plan](docs/test-plan.md): what QA checks and when.
 - [Decisions](docs/decisions.md): decisions made and open questions.
 - [Devpost checklist](docs/devpost-checklist.md).
-- [Contributing](CONTRIBUTING.md): daily Git routine (everyone pushes to `main`), folder ownership, rules.
+- [Contributing](CONTRIBUTING.md): branches, PRs, rules.
 
 ## Getting started
 

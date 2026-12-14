@@ -81,7 +81,7 @@ flowchart LR
   A -- "headline + explanation + confidence (Dec 19)" --> F
   F -- "AnalysisResult in KVS (Dec 19)" --> A
   F -- "watch trigger + warnings (Dec 20)" --> S
-  F & A & S -- "commits on main" --> H
+  F & A & S -- "PRs + builds" --> H
   H -- "bug issues" --> F & A & S
 ```
 
@@ -138,45 +138,56 @@ gantt
 **Hard deadline:** Dec 22, 12:00 PM PT = **Dec 23, 1:00 AM Karachi**. Aim to submit by Dec 22,
 9:00 PM Karachi so there's buffer for Devpost upload problems.
 
-### B3. Git flow (everyone pushes to `main`)
+### B3. Git flow
 
-Team decision (Dec 15): no feature branches for now. Everyone pulls, commits small, and pushes
-straight to `main`. Full commands and conflict help: [CONTRIBUTING.md](../CONTRIBUTING.md) section 2.
+```mermaid
+gitGraph
+  commit id: "docs: repo setup + types"
+  branch backend/timeline-builder
+  checkout backend/timeline-builder
+  commit id: "timeline merge + sort"
+  commit id: "vitest: fixture"
+  checkout main
+  branch frontend/rewind-slider
+  commit id: "slider on mock JSON"
+  checkout main
+  merge backend/timeline-builder id: "PR #1 (Humema Israr + 1)"
+  branch ai/question-detection
+  commit id: "label comments"
+  checkout main
+  merge frontend/rewind-slider id: "PR #2"
+  merge ai/question-detection id: "PR #3"
+  commit id: "release: demo build" type: HIGHLIGHT
+```
+
+PR lifecycle:
 
 ```mermaid
 flowchart LR
-  P[git pull --rebase<br/>origin main] --> W[Work in YOUR folder]
-  W --> C[Small commit<br/>area: message]
-  C --> P2[git pull --rebase<br/>again]
-  P2 --> X{Conflict?}
-  X -- yes --> F[Fix the file, or ask its owner<br/>git rebase --continue]
-  F --> K
-  X -- no --> K{typecheck + lint<br/>+ tests pass?}
-  K -- no --> W
-  K -- yes --> PU[git push origin main]
-  PU --> R{Rejected?<br/>someone pushed first}
-  R -- yes --> P2
-  R -- no --> D[Evening: Humema Israr deploys main<br/>to dev site + smoke test]
-  D --> B[Bugs → GitHub issues]
+  B[Branch area/name] --> C[Commits] --> R[Rebase on main] --> PR[Open PR<br/>template filled]
+  PR --> CI{typecheck + tests pass?}
+  CI -- no --> C
+  CI -- yes --> HR[Humema Israr review<br/>contract + QA check]
+  HR --> OR[1 more approval]
+  OR --> M[Squash merge to main]
+  M --> D[forge deploy to dev site]
+  D --> T[Humema Israr smoke test<br/>→ bugs as GitHub issues]
 ```
-
-Why this stays safe without branches: each person owns a folder (CONTRIBUTING section 3), commits are
-small and frequent, and nobody force-pushes.
 
 ### B4. Definition of done (any task)
 
 - Uses types from `src/shared/types.ts`, no local copies of shapes.
-- Works on mock data **and** on the seeded dev site (or the commit message says why not yet).
+- Works on mock data **and** on the seeded dev site (or the PR says why not yet).
 - Has a test if it is math (Faria Mustaqim) or a prompt (Ayesha Mughal).
 - Has a screenshot if it is UI (Sadaqat).
-- Pushed to `main` with checks passing, and announced in the group.
+- Merged to `main` through a reviewed PR.
 
 ### B5. Daily rhythm
 
 | Time (Karachi) | What |
 | --- | --- |
 | 11:00 | 15-min check-in: done / next / waiting on |
-| all day | small commits pushed to `main` (pull first!) |
+| all day | PRs, Humema Israr reviews within 2 hours |
 | 21:00 | `main` deployed to dev site, Humema Israr smoke test, bugs filed |
 
 ### B6. Gates (checkpoints the test plan signs off)

@@ -24,4 +24,4 @@ Board state on day `d` = `initialIssues` + every `status_change` / `issue_create
 
 ## Done when
 Every screen has loading, empty and error states (`ResolverResponse` error codes), and the v2.3 demo
-path works end-to-end with screenshots posted in the team group.
+path works end-to-end with screenshots in the PR.

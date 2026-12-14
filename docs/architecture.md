@@ -1,6 +1,6 @@
 # Butterfly architecture
 
-Owner: Humema Israr. Last updated: Dec 15, 2026. Change by telling Humema Israr, then push to `main`.
+Owner: Humema Israr. Last updated: Dec 15, 2026. Change via PR (`docs/` branch).
 
 All diagrams are Mermaid: they render on GitHub. To export a PNG for Devpost, paste into
 <https://mermaid.live> and download.

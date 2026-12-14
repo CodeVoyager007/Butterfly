@@ -1,7 +1,7 @@
 # Workflow Architecture (Master)
 
 This is the master document for how Butterfly is built and how the team works.  
-**Humema Israr** owns this workflow. Everyone pushes code in their own area straight to `main` (team decision, Dec 15).
+**Humema Israr** owns this workflow. Everyone pushes code in their own area through PRs.
 
 ## 1. Project goal (what we are building)
 Butterfly replays Jira + Confluence history for one release, finds the small moment that caused the delay, shows evidence + days saved, and warns when the same pattern repeats.
@@ -10,17 +10,17 @@ Butterfly replays Jira + Confluence history for one release, finds the small mom
 
 ## 2. Team ownership (who pushes what)
 
-| Person | Role | Owns (pushes to main) | Must not change alone |
+| Person | Role | Owns (can push in PR) | Must not change alone |
 | --- | --- | --- | --- |
 | **Humema Israr** | QA, docs, architecture | `docs/`, `scripts/seed/`, `src/shared/`, `.github/`, README/docs updates, test/triage | Backend/AI/frontend logic (except small QA fixes agreed in issue) |
-| **Ayesha Mughal** | AI lead | `src/ai/`, Rovo agent/actions in `manifest.yml` | Shared types without telling all 4 |
+| **Ayesha Mughal** | AI lead | `src/ai/`, Rovo agent/actions in `manifest.yml` | Shared types without all-tag PR |
 | **Faria Mustaqim** | Backend lead | `src/backend/`, `src/index.ts`, core `manifest.yml` | AI/frontend folders |
 | **Sadaqat** | Frontend lead | `static/frontend/` | Backend/AI/shared contracts |
 
 **Shared files (coordination required):**
-- `src/shared/types.ts` — contract for everyone. Tell **all 4** in the group before changing it.
+- `src/shared/types.ts` — contract for everyone. Change only by PR tagged to **all 4**.
 - `manifest.yml` — Faria Mustaqim owns core modules, Ayesha Mughal owns Rovo sections.
-- `README.md` — Humema Israr owns; others tell her first.
+- `README.md` — Humema Israr owns; others via PR.
 
 ## 3. System architecture (how code fits together)
 
@@ -75,33 +75,33 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    T[Task/Issue assigned] --> P[git pull --rebase\norigin main]
-    P --> W[Work in your folder]
-    W --> C[Local checks\ntypecheck/lint/test]
-    C --> PR[Pull again, then\ngit push origin main]
-    PR --> R{Push rejected?}
-    R -- Yes --> P
-    R -- No --> M[Change is on main]
-    M --> D[Evening deploy to dev site]
+    T[Task/Issue assigned] --> B[Create branch\narea/short-name]
+    B --> W[Work in your folder]
+    W --> C[Local checks\ntypecheck/test/demo check]
+    C --> PR[Open PR]
+    PR --> R{Humema Israr review + peer review}
+    R -- Changes needed --> W
+    R -- Approved --> M[Merge to main]
+    M --> D[Deploy / forge tunnel]
     D --> Q[Humema Israr QA smoke test]
     Q -- Pass --> Done[Done]
     Q -- Fail --> Bug[Bug issue P0/P1/P2]
     Bug --> T
 ```
 
-## 5. Push rules (everyone pushes to `main`)
+## 5. Branch and PR rules (everyone)
 
-- `main` must keep working. Always `git pull --rebase origin main` before starting and before pushing.
-- Never `git push --force` or `git reset --hard` on `main`.
-- Keep commits small (several a day), only in your own folder.
-- Before push:
+- `main` is always deployable. **No direct push to `main`.**
+- Branch name: `backend/...`, `ai/...`, `frontend/...`, `docs/...`, `seed/...`, `qa/...`, `shared/...`
+- Keep PRs small (one task, ideally same-day merge).
+- Before PR:
   - `npm run typecheck` passes
   - relevant tests pass
   - no secrets/tokens/log spam
   - UI change = screenshot/GIF
-- Commit message: `area: what changed` (e.g. `backend: add what-if`).
-- Review rule: **Humema Israr checks the day's commits every evening** and files bugs as issues.
-- Full steps and conflict help: `CONTRIBUTING.md` section 2.
+- PR must include: what changed, how tested, risk, linked issue.
+- Review rule: **Humema Israr reviews every PR + 1 peer** for core/shared changes.
+- After merge: delete branch, pull latest `main`.
 
 ## 6. Handoff contracts (so parallel work does not break)
 
