@@ -1,7 +1,7 @@
 [
   {
-    "id": "warn:PAY-31:demo-live-question",
-    "issueKey": "PAY-31",
+    "id": "warn:PAY-29:demo-live-question",
+    "issueKey": "PAY-29",
     "patternId": "unanswered-question-2d",
     "kind": "unanswered_question",
     "startEventId": "page_comment:PAGE_REFUNDS_SPEC:live-q",
