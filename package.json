@@ -21,6 +21,7 @@
     "demo:seed": "node scripts/seed/seed-jira.mjs"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^9.1.2",
     "globals": "^15.15.0",
