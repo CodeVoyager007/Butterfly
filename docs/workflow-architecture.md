@@ -1,7 +1,7 @@
 # Workflow Architecture (Master)
 
 This is the master document for how Butterfly is built and how the team works.  
-**Humema Israr** owns this workflow. Everyone pushes code in their own area through PRs.
+**Humema Israr** owns this workflow. Everyone pushes code in their own area straight to `main` (team decision, Dec 15).
 
 ## 1. Project goal (what we are building)
 Butterfly replays Jira + Confluence history for one release, finds the small moment that caused the delay, shows evidence + days saved, and warns when the same pattern repeats.
@@ -10,17 +10,17 @@ Butterfly replays Jira + Confluence history for one release, finds the small mom
 
 ## 2. Team ownership (who pushes what)
 
-| Person | Role | Owns (can push in PR) | Must not change alone |
+| Person | Role | Owns (pushes to main) | Must not change alone |
 | --- | --- | --- | --- |
 | **Humema Israr** | QA, docs, architecture | `docs/`, `scripts/seed/`, `src/shared/`, `.github/`, README/docs updates, test/triage | Backend/AI/frontend logic (except small QA fixes agreed in issue) |
-| **Ayesha** | AI lead | `src/ai/`, Rovo agent/actions in `manifest.yml` | Shared types without all-tag PR |
-| **Faria** | Backend lead | `src/backend/`, `src/index.ts`, core `manifest.yml` | AI/frontend folders |
+| **Ayesha Mughal** | AI lead | `src/ai/`, Rovo agent/actions in `manifest.yml` | Shared types without telling all 4 |
+| **Faria Mustaqim** | Backend lead | `src/backend/`, `src/index.ts`, core `manifest.yml` | AI/frontend folders |
 | **Sadaqat** | Frontend lead | `static/frontend/` | Backend/AI/shared contracts |
 
 **Shared files (coordination required):**
-- `src/shared/types.ts` — contract for everyone. Change only by PR tagged to **all 4**.
-- `manifest.yml` — Faria owns core modules, Ayesha owns Rovo sections.
-- `README.md` — Humema Israr owns; others via PR.
+- `src/shared/types.ts` — contract for everyone. Tell **all 4** in the group before changing it.
+- `manifest.yml` — Faria Mustaqim owns core modules, Ayesha Mughal owns Rovo sections.
+- `README.md` — Humema Israr owns; others tell her first.
 
 ## 3. System architecture (how code fits together)
 
@@ -33,9 +33,9 @@ flowchart TB
 
     subgraph App[Butterfly Forge App]
         UI[Frontend\nstatic/frontend\nSadaqat]
-        RES[Resolvers/Entry\nsrc/index.ts\nFaria]
-        BE[Backend\ncollect, timeline, waits, critical path, what-if\nsrc/backend\nFaria]
-        AI[AI\nlabels, explanations, Rovo\nsrc/ai\nAyesha]
+        RES[Resolvers/Entry\nsrc/index.ts\nFaria Mustaqim]
+        BE[Backend\ncollect, timeline, waits, critical path, what-if\nsrc/backend\nFaria Mustaqim]
+        AI[AI\nlabels, explanations, Rovo\nsrc/ai\nAyesha Mughal]
         TYPES[Shared Contracts\nsrc/shared/types.ts\nHumema Israr + all]
         STORE[(Forge KVS cache)]
         TRIG[Scheduled trigger\nwatch mode]
@@ -75,33 +75,33 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    T[Task/Issue assigned] --> B[Create branch\narea/short-name]
-    B --> W[Work in your folder]
-    W --> C[Local checks\ntypecheck/test/demo check]
-    C --> PR[Open PR]
-    PR --> R{Humema Israr review + peer review}
-    R -- Changes needed --> W
-    R -- Approved --> M[Merge to main]
-    M --> D[Deploy / forge tunnel]
+    T[Task/Issue assigned] --> P[git pull --rebase\norigin main]
+    P --> W[Work in your folder]
+    W --> C[Local checks\ntypecheck/lint/test]
+    C --> PR[Pull again, then\ngit push origin main]
+    PR --> R{Push rejected?}
+    R -- Yes --> P
+    R -- No --> M[Change is on main]
+    M --> D[Evening deploy to dev site]
     D --> Q[Humema Israr QA smoke test]
     Q -- Pass --> Done[Done]
     Q -- Fail --> Bug[Bug issue P0/P1/P2]
     Bug --> T
 ```
 
-## 5. Branch and PR rules (everyone)
+## 5. Push rules (everyone pushes to `main`)
 
-- `main` is always deployable. **No direct push to `main`.**
-- Branch name: `backend/...`, `ai/...`, `frontend/...`, `docs/...`, `seed/...`, `qa/...`, `shared/...`
-- Keep PRs small (one task, ideally same-day merge).
-- Before PR:
+- `main` must keep working. Always `git pull --rebase origin main` before starting and before pushing.
+- Never `git push --force` or `git reset --hard` on `main`.
+- Keep commits small (several a day), only in your own folder.
+- Before push:
   - `npm run typecheck` passes
   - relevant tests pass
   - no secrets/tokens/log spam
   - UI change = screenshot/GIF
-- PR must include: what changed, how tested, risk, linked issue.
-- Review rule: **Humema Israr reviews every PR + 1 peer** for core/shared changes.
-- After merge: delete branch, pull latest `main`.
+- Commit message: `area: what changed` (e.g. `backend: add what-if`).
+- Review rule: **Humema Israr checks the day's commits every evening** and files bugs as issues.
+- Full steps and conflict help: `CONTRIBUTING.md` section 2.
 
 ## 6. Handoff contracts (so parallel work does not break)
 
@@ -109,9 +109,9 @@ flowchart LR
 | --- | --- | --- | --- |
 | Humema Israr | All | Data shapes | `src/shared/types.ts` |
 | Humema Israr | All | Demo story + fixture | `scripts/seed/story-v2.3.mjs`, `src/shared/mock/*`, `docs/demo-data.md` |
-| Faria | Ayesha | Events/comments to label | `TimelineEvent[]` |
-| Ayesha | Faria | Labels/explanations | `CommentLabel[]`, `Finding` text/confidence |
-| Faria | Sadaqat | Resolver responses | `ResolverContracts` (`getTimeline/getFindings/getWhatIf`) |
+| Faria Mustaqim | Ayesha Mughal | Events/comments to label | `TimelineEvent[]` |
+| Ayesha Mughal | Faria Mustaqim | Labels/explanations | `CommentLabel[]`, `Finding` text/confidence |
+| Faria Mustaqim | Sadaqat | Resolver responses | `ResolverContracts` (`getTimeline/getFindings/getWhatIf`) |
 | Sadaqat | Team | UI states/components | `static/frontend/` |
 
 **Rule:** if real data is not ready, use mock data in the same shape.
@@ -120,11 +120,11 @@ flowchart LR
 
 | Gate | Date | What must be ready | Owner |
 | --- | --- | --- | --- |
-| G0 Setup | Dec 15 | repo + types + Forge run + Rovo/LLM check | Humema Israr/Faria |
+| G0 Setup | Dec 15 | repo + types + Forge run + Rovo/LLM check | Humema Israr/Faria Mustaqim |
 | G1 Demo data | Dec 16-17 | v2.3 story + fixture/mock ready | Humema Israr |
-| G2 Vertical slice | Dec 18 | pick release → timeline → 1 finding | Faria/Sadaqat |
-| G3 Core complete | Dec 19 | replay + waiting map + what-if + links | Faria/Ayesha/Sadaqat |
-| G4 Rovo + explain | Dec 20 | "Why did v2.3 slip?" cited answer | Ayesha |
+| G2 Vertical slice | Dec 18 | pick release → timeline → 1 finding | Faria Mustaqim/Sadaqat |
+| G3 Core complete | Dec 19 | replay + waiting map + what-if + links | Faria Mustaqim/Ayesha Mughal/Sadaqat |
+| G4 Rovo + explain | Dec 20 | "Why did v2.3 slip?" cited answer | Ayesha Mughal |
 | G5 Feature freeze | Dec 21 14:00 PKT | only P0/P1 fixes, full QA pass | Humema Israr |
 | G6 Submit | Dec 22 | video + Devpost + deployed app | All |
 

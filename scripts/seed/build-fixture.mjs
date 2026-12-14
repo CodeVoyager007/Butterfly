@@ -2,9 +2,9 @@
 // Run: npm run demo:fixture
 //
 // Output (src/shared/mock/):
-//   v2.3-timeline.json          Timeline            → slider + board replay (Sadaqat), backend demo mode (Faria)
-//   v2.3-analysis.expected.json AnalysisResult      → findings panel mock (Sadaqat), test oracle (Faria)
-//   comment-labels.expected.json CommentLabel-like  → AI prompt tests (Ayesha)
+//   v2.3-timeline.json          Timeline            → slider + board replay (Sadaqat), backend demo mode (Faria Mustaqim)
+//   v2.3-analysis.expected.json AnalysisResult      → findings panel mock (Sadaqat), test oracle (Faria Mustaqim)
+//   comment-labels.expected.json CommentLabel-like  → AI prompt tests (Ayesha Mughal)
 //   warnings.mock.json          WatchWarning[]      → issue warning panel mock (Sadaqat)
 //
 // URLs use {{SITE}} (e.g. https://your-site.atlassian.net) and page ids like PAGE_REFUNDS_SPEC.

@@ -1,7 +1,7 @@
 /**
  * Butterfly shared data contracts.
  *
- * EVERY part of the app imports from this file: backend (Faria), AI (Ayesha),
+ * EVERY part of the app imports from this file: backend (Faria Mustaqim), AI (Ayesha Mughal),
  * frontend (Sadaqat), demo data + tests (Humema Israr).
  *
  * Rules:
@@ -38,7 +38,7 @@ export interface SourceLink {
 
 // ---------------------------------------------------------------------------
 // Release
-// Made by: Faria (backend/collect)   Used by: Sadaqat, Ayesha, Rovo
+// Made by: Faria Mustaqim (backend/collect)   Used by: Sadaqat, Ayesha Mughal, Rovo
 // ---------------------------------------------------------------------------
 
 export interface ReleaseRef {
@@ -65,7 +65,7 @@ export interface BoardColumn {
 
 // ---------------------------------------------------------------------------
 // Timeline
-// Made by: Faria (backend/timeline)   Used by: Sadaqat (slider), Ayesha (labels)
+// Made by: Faria Mustaqim (backend/timeline)   Used by: Sadaqat (slider), Ayesha Mughal (labels)
 // ---------------------------------------------------------------------------
 
 export type TimelineEventType =
@@ -129,7 +129,7 @@ export interface Timeline {
 
 // ---------------------------------------------------------------------------
 // Comment labels (AI)
-// Made by: Ayesha (ai/labels)   Used by: Faria (waiting map), Sadaqat (icons)
+// Made by: Ayesha Mughal (ai/labels)   Used by: Faria Mustaqim (waiting map), Sadaqat (icons)
 // ---------------------------------------------------------------------------
 
 export type CommentLabelKind = 'question' | 'decision' | 'blocker' | 'chat';
@@ -152,7 +152,7 @@ export interface CommentLabel {
 
 // ---------------------------------------------------------------------------
 // Waits + waiting map
-// Made by: Faria (backend/waits) using Ayesha's labels   Used by: Faria, Sadaqat, Ayesha
+// Made by: Faria Mustaqim (backend/waits) using Ayesha Mughal's labels   Used by: Faria Mustaqim, Sadaqat, Ayesha Mughal
 // ---------------------------------------------------------------------------
 
 export type WaitKind =
@@ -207,7 +207,7 @@ export interface WaitingMap {
 
 // ---------------------------------------------------------------------------
 // Findings (the butterflies)
-// Made by: Faria (score, what-if) + Ayesha (explanation)   Used by: Sadaqat, Rovo
+// Made by: Faria Mustaqim (score, what-if) + Ayesha Mughal (explanation)   Used by: Sadaqat, Rovo
 // ---------------------------------------------------------------------------
 
 /**
@@ -258,7 +258,7 @@ export interface AnalysisResult {
 
 // ---------------------------------------------------------------------------
 // Watch mode
-// Made by: Faria (scheduled trigger) + Ayesha (patterns)   Used by: Sadaqat (issue panel), Rovo
+// Made by: Faria Mustaqim (scheduled trigger) + Ayesha Mughal (patterns)   Used by: Sadaqat (issue panel), Rovo
 // ---------------------------------------------------------------------------
 
 export interface WatchPattern {
@@ -303,7 +303,7 @@ export interface AnalysisJobStatus {
 
 // ---------------------------------------------------------------------------
 // Resolver contracts: frontend `invoke(name, payload)` ↔ backend resolver.
-// Faria implements, Sadaqat calls. Names are fixed; add new ones here first.
+// Faria Mustaqim implements, Sadaqat calls. Names are fixed; add new ones here first.
 // ---------------------------------------------------------------------------
 
 export interface ResolverContracts {
@@ -331,7 +331,7 @@ export type ErrorCode =
   | 'INTERNAL';
 
 // ---------------------------------------------------------------------------
-// Rovo action inputs (Ayesha). Rovo asks the user to confirm before these run.
+// Rovo action inputs (Ayesha Mughal). Rovo asks the user to confirm before these run.
 // ---------------------------------------------------------------------------
 
 export interface CreateFollowUpTicketInput {

@@ -16,7 +16,7 @@ Images exported from the Mermaid diagrams in [architecture.md](../architecture.m
 | `08-never-again` | Live warning flow | Team reference |
 | `09-team-handoffs` | Who hands what to whom | Team |
 | `10-day-by-day` | Gantt plan | Team |
-| `11-git-flow`, `12-pr-lifecycle` | Git and PR flow | Team |
+| `11-git-flow-main` | Daily Git routine (everyone pushes to `main`) | Team |
 
 Each diagram comes as `.svg` (sharp at any size) and `.png` (2–3x scale).
 

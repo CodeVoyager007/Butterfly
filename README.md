@@ -2,7 +2,7 @@
 
 **Find the one small moment that made your release late.**
 
-**Team:** Humema Israr (QA, docs & architecture) · Ayesha (AI) · Faria (Backend) · Sadaqat (Frontend)
+**Team:** Humema Israr (QA, docs & architecture) · Ayesha Mughal (AI) · Faria Mustaqim (Backend) · Sadaqat (Frontend)
 
 Butterfly rewinds a project's Jira and Confluence history day by day and finds the moment that
 caused the slip: an unanswered spec question, a ticket stuck waiting for review, a decision made in a
@@ -39,11 +39,11 @@ Numbers come from plain calculation. AI only reads text and explains. Full detai
 ## Repo map
 
 ```
-manifest.yml          Forge app, modules, Rovo agent            (Faria, with Ayesha for Rovo)
+manifest.yml          Forge app, modules, Rovo agent            (Faria Mustaqim, with Ayesha Mughal for Rovo)
 src/
-  index.ts            resolvers and handlers entry              (Faria)
-  backend/            collect, timeline, waits, critical path   (Faria)
-  ai/                 labels, answer matching, explanations      (Ayesha)
+  index.ts            resolvers and handlers entry              (Faria Mustaqim)
+  backend/            collect, timeline, waits, critical path   (Faria Mustaqim)
+  ai/                 labels, answer matching, explanations      (Ayesha Mughal)
   shared/types.ts     data contracts, EVERYONE imports these     (Humema Israr, agreed by all)
   shared/mock/        fake JSON in the real shapes for the UI    (Humema Israr)
 static/frontend/      Custom UI (React + Vite)                   (Sadaqat)
@@ -60,7 +60,7 @@ docs/                 architecture, workflow, test plan, Devpost (Humema Israr)
 - [Test plan](docs/test-plan.md): what QA checks and when.
 - [Decisions](docs/decisions.md): decisions made and open questions.
 - [Devpost checklist](docs/devpost-checklist.md).
-- [Contributing](CONTRIBUTING.md): branches, PRs, rules.
+- [Contributing](CONTRIBUTING.md): daily Git routine (everyone pushes to `main`), folder ownership, rules.
 
 ## Getting started
 
@@ -80,8 +80,8 @@ forge tunnel               # live reload while developing
 | Person | Role |
 | --- | --- |
 | Humema Israr | QA, docs and architecture |
-| Ayesha | AI lead (Forge LLM, Rovo) |
-| Faria | Backend lead (Forge functions, data, math) |
+| Ayesha Mughal | AI lead (Forge LLM, Rovo) |
+| Faria Mustaqim | Backend lead (Forge functions, data, math) |
 | Sadaqat | Frontend lead (Custom UI) |
 
 Deadline: **Dec 22, 12:00 PM PT** (Dec 23, 1:00 AM Karachi).

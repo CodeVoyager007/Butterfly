@@ -1,4 +1,4 @@
-# src/ai — Ayesha
+# src/ai — Ayesha Mughal
 
 Read first: [docs/architecture.md](../../docs/architecture.md) §7 (AI design, Rovo) and §8 (watch mode).
 

@@ -66,8 +66,8 @@ Until the backend is ready, import the files in `src/shared/mock/` directly.
 ```mermaid
 flowchart LR
   H[Humema Israr<br/>types · demo data · docs · QA]
-  F[Faria<br/>backend]
-  A[Ayesha<br/>AI + Rovo]
+  F[Faria Mustaqim<br/>backend]
+  A[Ayesha Mughal<br/>AI + Rovo]
   S[Sadaqat<br/>frontend]
 
   H -- "types.ts (Dec 15)" --> F & A & S
@@ -81,7 +81,7 @@ flowchart LR
   A -- "headline + explanation + confidence (Dec 19)" --> F
   F -- "AnalysisResult in KVS (Dec 19)" --> A
   F -- "watch trigger + warnings (Dec 20)" --> S
-  F & A & S -- "PRs + builds" --> H
+  F & A & S -- "commits on main" --> H
   H -- "bug issues" --> F & A & S
 ```
 
@@ -104,7 +104,7 @@ gantt
   Bug fixing round 2 + README              :h5, 2026-12-20, 1d
   Full test run, screenshots, Devpost text :h6, 2026-12-21, 1d
 
-  section Ayesha
+  section Ayesha Mughal
   Forge LLM + Rovo smoke test              :a1, 2026-12-15, 1d
   Question detection                       :a2, 2026-12-16, 1d
   Answer matching                          :a3, 2026-12-17, 1d
@@ -113,7 +113,7 @@ gantt
   Rovo agent + actions                     :a6, 2026-12-20, 1d
   Watch patterns                           :a7, 2026-12-21, 1d
 
-  section Faria
+  section Faria Mustaqim
   Forge app setup, first Jira calls        :f1, 2026-12-15, 1d
   Collect Jira + Confluence history        :f2, 2026-12-16, 1d
   Timeline builder                         :f3, 2026-12-17, 1d
@@ -138,56 +138,45 @@ gantt
 **Hard deadline:** Dec 22, 12:00 PM PT = **Dec 23, 1:00 AM Karachi**. Aim to submit by Dec 22,
 9:00 PM Karachi so there's buffer for Devpost upload problems.
 
-### B3. Git flow
+### B3. Git flow (everyone pushes to `main`)
 
-```mermaid
-gitGraph
-  commit id: "docs: repo setup + types"
-  branch backend/timeline-builder
-  checkout backend/timeline-builder
-  commit id: "timeline merge + sort"
-  commit id: "vitest: fixture"
-  checkout main
-  branch frontend/rewind-slider
-  commit id: "slider on mock JSON"
-  checkout main
-  merge backend/timeline-builder id: "PR #1 (Humema Israr + 1)"
-  branch ai/question-detection
-  commit id: "label comments"
-  checkout main
-  merge frontend/rewind-slider id: "PR #2"
-  merge ai/question-detection id: "PR #3"
-  commit id: "release: demo build" type: HIGHLIGHT
-```
-
-PR lifecycle:
+Team decision (Dec 15): no feature branches for now. Everyone pulls, commits small, and pushes
+straight to `main`. Full commands and conflict help: [CONTRIBUTING.md](../CONTRIBUTING.md) section 2.
 
 ```mermaid
 flowchart LR
-  B[Branch area/name] --> C[Commits] --> R[Rebase on main] --> PR[Open PR<br/>template filled]
-  PR --> CI{typecheck + tests pass?}
-  CI -- no --> C
-  CI -- yes --> HR[Humema Israr review<br/>contract + QA check]
-  HR --> OR[1 more approval]
-  OR --> M[Squash merge to main]
-  M --> D[forge deploy to dev site]
-  D --> T[Humema Israr smoke test<br/>→ bugs as GitHub issues]
+  P[git pull --rebase<br/>origin main] --> W[Work in YOUR folder]
+  W --> C[Small commit<br/>area: message]
+  C --> P2[git pull --rebase<br/>again]
+  P2 --> X{Conflict?}
+  X -- yes --> F[Fix the file, or ask its owner<br/>git rebase --continue]
+  F --> K
+  X -- no --> K{typecheck + lint<br/>+ tests pass?}
+  K -- no --> W
+  K -- yes --> PU[git push origin main]
+  PU --> R{Rejected?<br/>someone pushed first}
+  R -- yes --> P2
+  R -- no --> D[Evening: Humema Israr deploys main<br/>to dev site + smoke test]
+  D --> B[Bugs → GitHub issues]
 ```
+
+Why this stays safe without branches: each person owns a folder (CONTRIBUTING section 3), commits are
+small and frequent, and nobody force-pushes.
 
 ### B4. Definition of done (any task)
 
 - Uses types from `src/shared/types.ts`, no local copies of shapes.
-- Works on mock data **and** on the seeded dev site (or the PR says why not yet).
-- Has a test if it is math (Faria) or a prompt (Ayesha).
+- Works on mock data **and** on the seeded dev site (or the commit message says why not yet).
+- Has a test if it is math (Faria Mustaqim) or a prompt (Ayesha Mughal).
 - Has a screenshot if it is UI (Sadaqat).
-- Merged to `main` through a reviewed PR.
+- Pushed to `main` with checks passing, and announced in the group.
 
 ### B5. Daily rhythm
 
 | Time (Karachi) | What |
 | --- | --- |
 | 11:00 | 15-min check-in: done / next / waiting on |
-| all day | PRs, Humema Israr reviews within 2 hours |
+| all day | small commits pushed to `main` (pull first!) |
 | 21:00 | `main` deployed to dev site, Humema Israr smoke test, bugs filed |
 
 ### B6. Gates (checkpoints the test plan signs off)
@@ -196,9 +185,9 @@ flowchart LR
 | --- | --- | --- | --- |
 | G0 | Dec 15 | Repo + types on `main`; app installs on dev site; Forge LLM test call works; Rovo visible (yes/no recorded) | Humema Israr |
 | G1 | Dec 16 | `npm run demo:check` passes; mock JSON loads in the frontend | Humema Israr |
-| G2 | Dec 18 | Vertical slice on v2.3: pick release → timeline → at least 1 finding | Humema Israr + Faria |
+| G2 | Dec 18 | Vertical slice on v2.3: pick release → timeline → at least 1 finding | Humema Israr + Faria Mustaqim |
 | G3 | Dec 19 | Replay, ranked findings, what-if and source links correct on v2.3 (match `v2.3-analysis.expected.json`) | Humema Israr |
-| G4 | Dec 20 | Rovo answers "Why did v2.3 slip?" with citations; explanations render; no P0 bugs | Humema Israr + Ayesha |
+| G4 | Dec 20 | Rovo answers "Why did v2.3 slip?" with citations; explanations render; no P0 bugs | Humema Israr + Ayesha Mughal |
 | G5 | Dec 21 | Full smoke + Rovo checks pass twice; P0 = 0, P1 = 0; demo rehearsal under 5 min. **Feature freeze 14:00.** | Team |
 | G6 | Dec 22 | Clean deploy works; video uploaded; Devpost submitted | Team |
 

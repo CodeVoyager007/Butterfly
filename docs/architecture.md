@@ -1,6 +1,6 @@
 # Butterfly architecture
 
-Owner: Humema Israr. Last updated: Dec 15, 2026. Change via PR (`docs/` branch).
+Owner: Humema Israr. Last updated: Dec 15, 2026. Change by telling Humema Israr, then push to `main`.
 
 All diagrams are Mermaid: they render on GitHub. To export a PNG for Devpost, paste into
 <https://mermaid.live> and download.
@@ -34,7 +34,7 @@ flowchart LR
 
     RES[Resolvers: src/index.ts<br/>getTimeline · getFindings · getWhatIf ...]
 
-    subgraph BE["Backend: src/backend (Faria)"]
+    subgraph BE["Backend: src/backend (Faria Mustaqim)"]
       COL[Collector<br/>HistorySource]
       TL[Timeline builder]
       WM[Waiting map + critical path]
@@ -42,7 +42,7 @@ flowchart LR
       WATCH[Watch checker]
     end
 
-    subgraph AI["AI: src/ai (Ayesha)"]
+    subgraph AI["AI: src/ai (Ayesha Mughal)"]
       LAB[Comment labeler<br/>question/decision/blocker/chat]
       ANS[Answer matcher]
       EXP[Explainer]
@@ -79,23 +79,23 @@ If the LLM fails, findings still appear with a template sentence.
 
 ## 2. Forge modules (what goes in `manifest.yml`)
 
-Faria owns the manifest; Ayesha adds the Rovo parts. Verify exact keys against `forge create` output
+Faria Mustaqim owns the manifest; Ayesha Mughal adds the Rovo parts. Verify exact keys against `forge create` output
 and the Forge docs on day 1 (gate G0): Forge LLM is new and its manifest shape may differ.
 
 | Module | Key (suggested) | Purpose | Owner |
 | --- | --- | --- | --- |
 | `jira:projectPage` | `butterfly-project-page` | Main UI: picker, rewind, findings, what-if | Sadaqat |
 | `jira:issuePanel` | `butterfly-issue-panel` | Watch mode warning on a live issue | Sadaqat |
-| `function` | `resolver` | Resolver handler for both UIs | Faria |
-| `consumer` + `queue` (`@forge/events`) | `analysis-queue` | Runs the heavy analysis async (avoids the ~25 s resolver limit) | Faria |
-| `scheduledTrigger` | `watch-trigger` (interval `hour`) | Watch mode checks | Faria |
-| `rovo:agent` | `butterfly-agent` | "Why did v2.3 slip?" | Ayesha |
-| `action` | `get-release-findings` (GET) | Agent reads findings | Ayesha |
-| `action` | `get-live-risks` (GET) | Agent reads watch warnings | Ayesha |
-| `action` | `create-follow-up-ticket` (CREATE) | Rovo asks user to confirm first | Ayesha |
-| `action` | `create-retro-page` (CREATE) | Rovo asks user to confirm first | Ayesha |
+| `function` | `resolver` | Resolver handler for both UIs | Faria Mustaqim |
+| `consumer` + `queue` (`@forge/events`) | `analysis-queue` | Runs the heavy analysis async (avoids the ~25 s resolver limit) | Faria Mustaqim |
+| `scheduledTrigger` | `watch-trigger` (interval `hour`) | Watch mode checks | Faria Mustaqim |
+| `rovo:agent` | `butterfly-agent` | "Why did v2.3 slip?" | Ayesha Mughal |
+| `action` | `get-release-findings` (GET) | Agent reads findings | Ayesha Mughal |
+| `action` | `get-live-risks` (GET) | Agent reads watch warnings | Ayesha Mughal |
+| `action` | `create-follow-up-ticket` (CREATE) | Rovo asks user to confirm first | Ayesha Mughal |
+| `action` | `create-retro-page` (CREATE) | Rovo asks user to confirm first | Ayesha Mughal |
 | `resources` | `main` → `static/frontend/build` | Custom UI bundle | Sadaqat |
-| LLM | per Forge LLM docs | Model access for `@forge/llm` | Ayesha |
+| LLM | per Forge LLM docs | Model access for `@forge/llm` | Ayesha Mughal |
 
 **Scopes** (start minimal, add when a call fails with 403):
 `read:jira-work`, `write:jira-work` (follow-up ticket), `read:jira-user`,
@@ -270,15 +270,15 @@ classDiagram
 
 | Type | Made by | Used by |
 | --- | --- | --- |
-| `TimelineEvent`, `Timeline` | Faria | Sadaqat (slider, replay), Ayesha (comment text) |
-| `CommentLabel` | Ayesha | Faria (waits) |
-| `Wait`, `WaitingMap` | Faria | Faria, Sadaqat (chain view), Ayesha (explanations) |
-| `Finding`, `WhatIfResult`, `AnalysisResult` | Faria + Ayesha (text) | Sadaqat, Rovo |
-| `WatchPattern`, `WatchWarning` | Ayesha (patterns), Faria (trigger) | Sadaqat (issue panel), Rovo |
+| `TimelineEvent`, `Timeline` | Faria Mustaqim | Sadaqat (slider, replay), Ayesha Mughal (comment text) |
+| `CommentLabel` | Ayesha Mughal | Faria Mustaqim (waits) |
+| `Wait`, `WaitingMap` | Faria Mustaqim | Faria Mustaqim, Sadaqat (chain view), Ayesha Mughal (explanations) |
+| `Finding`, `WhatIfResult`, `AnalysisResult` | Faria Mustaqim + Ayesha Mughal (text) | Sadaqat, Rovo |
+| `WatchPattern`, `WatchWarning` | Ayesha Mughal (patterns), Faria Mustaqim (trigger) | Sadaqat (issue panel), Rovo |
 
 ---
 
-## 6. The algorithm (Faria: this is the part judges will poke at)
+## 6. The algorithm (Faria Mustaqim: this is the part judges will poke at)
 
 ### 6.1 Timeline
 
@@ -343,13 +343,13 @@ Ideal remaining = `total × (1 − d / plannedDays)`. On the demo data this is *
 
 `scripts/seed/schedule.mjs` is a ~60-line version of 6.4 running on the story model.
 `npm run demo:check` proves the demo numbers (11.4 days late, butterfly saves 9.4, red herrings 0).
-Faria's Vitest suite should load `src/shared/mock/v2.3-timeline.json`, run the real pipeline (with
+Faria Mustaqim's Vitest suite should load `src/shared/mock/v2.3-timeline.json`, run the real pipeline (with
 labels from `comment-labels.expected.json` instead of the LLM), and compare with
 `v2.3-analysis.expected.json`: same rank order, days within ±0.5.
 
 ---
 
-## 7. AI design (Ayesha)
+## 7. AI design (Ayesha Mughal)
 
 **AI is used only for:** comment labelling, answer matching, one/two-sentence explanations, and composing
 Rovo answers from retrieved findings.
