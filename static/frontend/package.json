@@ -1,0 +1,9 @@
+{
+  "name": "butterfly-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Placeholder so the monorepo workspace resolves. Sadaqat replaces this with the Vite + React setup.",
+  "scripts": {
+    "build": "echo \"frontend not set up yet\""
+  }
+}

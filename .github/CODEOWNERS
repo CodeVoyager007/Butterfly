@@ -1,0 +1,9 @@
+# Replace the placeholders with each person's real GitHub username, then enable
+# "Require review from Code Owners" in the main branch protection rule.
+*                      @HUMEMA_GITHUB
+/src/backend/          @FARIA_GITHUB @HUMEMA_GITHUB
+/src/index.ts          @FARIA_GITHUB @HUMEMA_GITHUB
+/manifest.yml          @FARIA_GITHUB @AYESHA_GITHUB @HUMEMA_GITHUB
+/src/ai/               @AYESHA_GITHUB @HUMEMA_GITHUB
+/static/frontend/      @SADAQAT_GITHUB @HUMEMA_GITHUB
+/src/shared/types.ts   @HUMEMA_GITHUB @FARIA_GITHUB @AYESHA_GITHUB @SADAQAT_GITHUB

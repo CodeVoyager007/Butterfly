@@ -1,0 +1,19 @@
+[
+  {
+    "id": "warn:PAY-31:demo-live-question",
+    "issueKey": "PAY-31",
+    "patternId": "unanswered-question-2d",
+    "kind": "unanswered_question",
+    "startEventId": "page_comment:PAGE_REFUNDS_SPEC:live-q",
+    "daysWaiting": 2,
+    "message": "This question has waited 2 days. Last time, a wait like this delayed v2.3 by 9 days.",
+    "sourceLinks": [
+      {
+        "kind": "page_comment",
+        "label": "Question on \"Payments spec: Refunds\"",
+        "url": "{{SITE}}/wiki/pages/viewpage.action?pageId=PAGE_REFUNDS_SPEC&focusedCommentId=live-q"
+      }
+    ],
+    "createdAt": "2026-12-20T09:00:00Z"
+  }
+]

@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+static/frontend/node_modules/
+
+# Build output
+dist/
+build/
+static/frontend/build/
+static/frontend/dist/
+coverage/
+
+# Secrets: NEVER commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Forge local state
+.forge/
+forge-tunnel*.log
+
+# Seed script output that contains real site IDs
+scripts/seed/.seed-state.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.log
