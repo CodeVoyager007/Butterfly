@@ -1,5 +1,6 @@
 // Seeds the dev site with the demo story so every link in the demo opens something real.
 //
+//   npm run demo:seed -- setup    create PAY project + PAYDOCS space if missing (new site)
 //   npm run demo:seed -- check    read-only: is the site ready? (run first)
 //   npm run demo:seed -- v2.3     create PAY-1..PAY-28 + spec pages (once, in a FRESH project)
 //   npm run demo:seed -- v2.4     create the live sprint + the unanswered question (Dec 18/19)
@@ -101,6 +102,34 @@ async function countIssues() {
   return r.count;
 }
 
+// Creates the PAY Jira project and PAYDOCS Confluence space if they are missing.
+// Run once on a new dev site: npm run demo:seed -- setup
+async function setup() {
+  const me = await api('GET', '/rest/api/3/myself');
+  try {
+    await api('GET', `/rest/api/3/project/${PROJECT_KEY}`);
+    console.log(`OK   Jira project ${PROJECT_KEY} already exists`);
+  } catch {
+    await api('POST', '/rest/api/3/project', {
+      key: PROJECT_KEY,
+      name: story.PROJECT.name,
+      projectTypeKey: 'software',
+      projectTemplateKey: 'com.pyxis.greenhopper.jira:gh-simplified-scrum-classic', // company-managed Scrum
+      leadAccountId: me.accountId,
+      assigneeType: 'UNASSIGNED',
+      description: 'Butterfly demo project (v2.3 story + v2.4 live sprint)',
+    });
+    console.log(`DONE created Jira project ${PROJECT_KEY} (${story.PROJECT.name})`);
+  }
+  const space = (await api('GET', `/wiki/api/v2/spaces?keys=${SPACE_KEY}`)).results[0];
+  if (space) console.log(`OK   Confluence space ${SPACE_KEY} already exists`);
+  else {
+    await api('POST', '/wiki/api/v2/spaces', { key: SPACE_KEY, name: 'Payments Docs' });
+    console.log(`DONE created Confluence space ${SPACE_KEY}`);
+  }
+  console.log('\nNext: npm run demo:seed -- check');
+}
+
 // Read-only. Run first: npm run demo:seed -- check
 async function check() {
   let ok = true;
@@ -177,7 +206,8 @@ async function seedV24() {
 }
 
 const which = process.argv[2] ?? 'check';
-if (which === 'check') await check();
+if (which === 'setup') await setup();
+else if (which === 'check') await check();
 else if (which === 'v2.3') await seedV23();
 else if (which === 'v2.4') await seedV24();
-else console.error('Usage: npm run demo:seed -- check | v2.3 | v2.4');
+else console.error('Usage: npm run demo:seed -- setup | check | v2.3 | v2.4');

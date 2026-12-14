@@ -116,3 +116,23 @@ A smaller follow-up sprint where the same pattern starts again.
 - Do not invent new IDs in code/UI; use the story constants.
 - If the story changes, update `story-v2.3.mjs`, regenerate fixture, rerun `demo:check`, and update this doc.
 - Any number shown in demo/video must match the checked fixture output.
+## 7. Dev site (seeded Dec 15)
+
+| What | Value |
+| --- | --- |
+| Site | https://humemaisrar09.atlassian.net (free developer site, owner Humema Israr) |
+| Jira project | `PAY` (Payments, company-managed Scrum), PAY-1..PAY-28 in fix version `v2.3` |
+| Confluence space | `PAYDOCS` (Payments Docs), page "Payments spec: Refunds" linked from PAY-7..PAY-11 |
+| v2.4 live sprint | not seeded yet: run on Dec 18 or 19 |
+
+Teammates need an invite to this site (Humema Israr: site admin → invite by email) so Faria Mustaqim can
+install the Forge app here.
+
+Commands (need `.env`, see `.env.example`):
+
+```bash
+npm run demo:seed -- setup   # create PAY project + PAYDOCS space if missing
+npm run demo:seed -- check   # read-only readiness check
+npm run demo:seed -- v2.3    # 28 tickets + spec page (resumable, refuses a non-empty project)
+npm run demo:seed -- v2.4    # live sprint + unanswered question (Dec 18/19)
+```
