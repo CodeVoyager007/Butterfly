@@ -20,7 +20,7 @@ Record important decisions here so the team doesn't re-litigate them. Add new ro
 | --- | --- | --- | --- | --- |
 | Q1 | Who submits on Devpost (must meet age-of-majority rule)? | Team | Dec 15 | Open |
 | Q2 | Who records demo voice-over? | Team | Dec 18 | Open |
-| Q3 | Is the name "Butterfly" final/available on Devpost? | Team | Dec 15 | Open |
+| Q3 | Is the name "Butterfly" final/available on Devpost? | Team | Dec 15 | **Decided:** keep "Butterfly" (alternatives considered: Ripple, First Domino, Rewind) |
 | Q4 | Rovo available on dev site? (G0 test) | Ayesha Mughal/Humema Israr | Dec 15 | Open |
 | Q5 | Demo data method | Humema Israr/Faria Mustaqim | Dec 15 | **Decided:** v2.3 = fixture demo mode + real seeded tickets for links; v2.4 = live seed (see demo-data.md) |
 | Q6 | Slip metric definition | Faria Mustaqim/Humema Israr | Dec 15 | **Decided:** planned = fix version date as first set; actual = latest Done or version release (architecture §6.1) |
