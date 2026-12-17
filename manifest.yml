@@ -1,0 +1,184 @@
+# Butterfly Forge manifest.
+# Faria owns the core modules (project page, issue panel, resolver, queue, watch trigger: see
+# docs/architecture.md section 2). The blocks marked AI are Ayesha's: keep them when merging.
+# app.id is a placeholder: replace it with the id from `forge register` (one shared id for the team).
+modules:
+  # ===== BEGIN AI (Ayesha): Rovo agent ======================================
+  rovo:agent:
+    - key: butterfly-agent
+      name: Butterfly
+      description: Finds the one small moment that made a release late, with proof, and warns before it happens again.
+      prompt: |
+        You are Butterfly, a release detective for Jira and Confluence.
+        You explain why a release shipped late, using only what Butterfly's actions return.
+
+        How to answer "why did <release> slip?" or "what made <release> late?":
+        1. Call get-release-findings with the release version (for example v2.3). Pass projectKey if the
+           user names a project; otherwise leave it empty.
+        2. Start with the rank 1 finding: say the day it happened and its headline, then its explanation.
+        3. Say how many days earlier the release could have shipped if it had been fixed (daysSavedIfFixed).
+        4. If confidence is "likely", say "most likely". Only say "confirmed" when confidence is "confirmed".
+        5. List its sourceLinks as links, the first one is the exact moment.
+        6. Mention other findings briefly. If lookedGuiltyButWasNot has items, add one line:
+           "<headline>: it looked guilty but did not move the release date."
+        7. If status is not "ok", explain the message to the user in plain words.
+
+        For "what is at risk now?", "any live risks?" or questions about one live issue:
+        call get-live-risks (with issueKey if the user names one) and list each warning's message and link.
+
+        Creating things (only when the user asks for it):
+        - To make a follow-up ticket, call create-follow-up-ticket with projectKey, version, the finding's
+          waitId from get-release-findings, and a short summary written as a task
+          (for example "Agree an owner for open spec questions").
+        - To write a retro page, call create-retro-page with projectKey, versionId (or the version name)
+          and the Confluence spaceKey. Ask for the space key if you do not know it.
+        - Before a create action, tell the user exactly what will be created and where.
+        - After it runs, share the link from the result.
+
+        Rules:
+        - Never invent numbers, dates, people or links. Every number must come from an action result.
+        - Keep answers short and plain. No long tables.
+        - Never say Butterfly blames a person. It finds waits, not culprits.
+      conversationStarters:
+        - Why did v2.3 slip?
+        - What was the butterfly moment in v2.3?
+        - What is at risk right now?
+        - Write a retro page for v2.3
+      actions:
+        - get-release-findings
+        - get-live-risks
+        - create-follow-up-ticket
+        - create-retro-page
+  action:
+    - key: get-release-findings
+      name: Get release findings
+      function: getReleaseFindings
+      actionVerb: GET
+      description: |
+        Get Butterfly's ranked findings for one release: what caused the delay, the day it started,
+        days the release could have shipped earlier if fixed, confidence, and source links.
+        Use when the user asks why a release was late or slipped.
+      inputs:
+        version:
+          title: Release version
+          type: string
+          required: true
+          description: The release (fix version) name, for example v2.3
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key, for example PAY. Leave empty to use the current project.
+    - key: get-live-risks
+      name: Get live risks
+      function: getLiveRisks
+      actionVerb: GET
+      description: |
+        Get Butterfly's live warnings: open questions, reviews or blockers that are waiting too long
+        and look like waits that delayed past releases. Use when the user asks what is at risk now.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key, for example PAY
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: One issue to check, for example PAY-29
+    - key: create-follow-up-ticket
+      name: Create follow-up ticket
+      function: createFollowUpTicket
+      actionVerb: CREATE
+      description: |
+        Create one Jira ticket that follows up on a Butterfly finding, so the same delay does not
+        happen again. Only use when the user asks for a ticket.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Jira project to create the ticket in, for example PAY
+        version:
+          title: Release version
+          type: string
+          required: false
+          description: The release the finding came from, for example v2.3
+        waitId:
+          title: Finding id
+          type: string
+          required: false
+          description: The waitId of the finding from get-release-findings
+        summary:
+          title: Ticket summary
+          type: string
+          required: true
+          description: Short task title, for example "Agree an owner for open spec questions"
+    - key: create-retro-page
+      name: Create retro page
+      function: createRetroPage
+      actionVerb: CREATE
+      description: |
+        Create a Confluence retro page for one release with Butterfly's findings, days saved,
+        evidence links and action items. Only use when the user asks for a retro page.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Jira project key, for example PAY
+        versionId:
+          title: Release
+          type: string
+          required: true
+          description: The release version name or id, for example v2.3
+        spaceKey:
+          title: Confluence space key
+          type: string
+          required: true
+          description: Space to create the page in, for example PAYDOCS
+  # ===== END AI: Rovo agent =================================================
+
+  # ===== BEGIN AI (Ayesha): Forge LLM =======================================
+  llm:
+    - key: butterfly-llm
+      model:
+        - claude
+  # ===== END AI: Forge LLM ==================================================
+
+  # ===== BEGIN AI (Ayesha): DEV ONLY, remove before Devpost submission =====
+  webtrigger:
+    - key: ai-check
+      function: aiCheck
+      urlFormat: v2
+      response:
+        type: dynamic
+  # ===== END AI: DEV ONLY ===================================================
+
+  function:
+    # ----- AI functions (Ayesha) -----
+    - key: getReleaseFindings
+      handler: index.getReleaseFindings
+    - key: getLiveRisks
+      handler: index.getLiveRisks
+    - key: createFollowUpTicket
+      handler: index.createFollowUpTicket
+    - key: createRetroPage
+      handler: index.createRetroPage
+    - key: aiCheck
+      handler: index.aiCheck
+    # ----- Backend functions (Faria): resolver, analysis consumer, watch trigger -----
+
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/REPLACE-WITH-forge-register
+permissions:
+  scopes:
+    # AI / Rovo: write tickets and retro pages as the user (Rovo asks them to confirm first)
+    - read:jira-work
+    - write:jira-work
+    - read:space:confluence
+    - write:page:confluence
+    # Backend (Faria): add read scopes for history and storage:app here

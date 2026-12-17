@@ -23,6 +23,9 @@ forge-tunnel*.log
 # Seed script output that contains real site IDs
 scripts/seed/.seed-state.json
 
+# AI prompt test output
+ai-test-report.json
+
 # OS / editor
 .DS_Store
 Thumbs.db

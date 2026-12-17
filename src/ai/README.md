@@ -21,3 +21,9 @@ Read first: [docs/architecture.md](../../docs/architecture.md) §7 (AI design, R
 
 ## Rule
 AI never computes days. If an output contains a number not in the input, use the template.
+
+## Status
+All AI parts are in this folder: comment labels, answer matching, finding text, watch patterns and the
+Rovo agent actions (`rovo/`). How to run the prompt test: [RUNNING.md](RUNNING.md). Full notes:
+[AI-NOTES.md](../../AI-NOTES.md). Backend entry points: `import { labelComments, explainFinding,
+forgeLlmClient, buildWatchPatterns, buildWarning, setRovoDataSource } from '../ai'`.
