@@ -14,12 +14,18 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('/node_modules/react/') || id.includes('/node_modules/react-dom/')) {
+          if (
+            id.includes('/node_modules/react/') ||
+            id.includes('/node_modules/react-dom/')
+          ) {
             return 'react-vendor';
           }
         },
       },
     },
   },
-  server: { port: 5173 },
+  server: {
+    host: '0.0.0.0',
+    port: 5173,
+  },
 });
