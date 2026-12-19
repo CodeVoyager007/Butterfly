@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Butterfly · Release Delay Analytics & Release Intelligence</title>
+    <meta name="description" content="Butterfly is a release intelligence platform that uncovers hidden causes of release delays, tracks blockers in Jira, and helps teams ship earlier." />
+    <meta name="keywords" content="release delay analytics, release intelligence, Jira release tracking, release blockers, delivery analytics, Atlassian Forge app" />
+    <meta name="author" content="Butterfly" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://YOUR-DOMAIN.com/" />
+
+    <meta name="theme-color" content="#090d18" />
+
+    <!-- Open Graph (Facebook, LinkedIn, Slack previews) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Butterfly" />
+    <meta property="og:title" content="Butterfly · Find the Hidden Cause of Release Delays" />
+    <meta property="og:description" content="Uncover what slowed your release down and what to change next time." />
+    <meta property="og:url" content="https://YOUR-DOMAIN.com/" />
+    <meta property="og:image" content="https://YOUR-DOMAIN.com/butterfly-symbol.png" />
+
+    <!-- Twitter / X card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Butterfly · Find the Hidden Cause of Release Delays" />
+    <meta name="twitter:description" content="Uncover what slowed your release down and what to change next time." />
+    <meta name="twitter:image" content="https://YOUR-DOMAIN.com/butterfly-symbol.png" />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="/butterfly-symbol.png" />
+    <link rel="apple-touch-icon" href="/butterfly-symbol.png" />
+
+    <!-- Fonts -->
+     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    </noscript>
+
+    <style>
+      html, body { margin: 0; background: #090d18; }
+      .app-loader {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #c4b5fd;
+        font-family: system-ui, sans-serif;
+        letter-spacing: 0.2em;
+        font-size: 14px;
+      }
+      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+      #root { animation: fadeIn 0.3s ease-in; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="app-loader">BUTTERFLY LOADING...</div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
