@@ -7,7 +7,8 @@ modules:
   rovo:agent:
     - key: butterfly-agent
       name: Butterfly
-      description: Finds the one small moment that made a release late, with proof, and warns before it happens again.
+      description: Finds the one small moment that made a release late, with proof,
+        and warns before it happens again.
       prompt: |
         You are Butterfly, a release detective for Jira and Confluence.
         You explain why a release shipped late, using only what Butterfly's actions return.
@@ -68,7 +69,8 @@ modules:
           title: Project key
           type: string
           required: false
-          description: Jira project key, for example PAY. Leave empty to use the current project.
+          description: Jira project key, for example PAY. Leave empty to use the current
+            project.
     - key: get-live-risks
       name: Get live risks
       function: getLiveRisks
@@ -114,7 +116,8 @@ modules:
           title: Ticket summary
           type: string
           required: true
-          description: Short task title, for example "Agree an owner for open spec questions"
+          description: Short task title, for example "Agree an owner for open spec
+            questions"
     - key: create-retro-page
       name: Create retro page
       function: createRetroPage
@@ -157,13 +160,11 @@ modules:
   jira:issuePanel:
     - key: butterfly-issue-panel
       title: Butterfly
+      icon: resource:main;icon.svg
       resource: main
       resolver:
         function: resolver
-  resources:
-    - key: main
-      path: static/frontend/build
-  # ===== END BACKEND UI =======================================================
+  # ===== END BACKEND UI: Custom UI modules =================================
 
   # ===== BEGIN AI (Ayesha): DEV ONLY, remove before Devpost submission =====
   webtrigger:
@@ -174,11 +175,7 @@ modules:
         type: dynamic
   # ===== END AI: DEV ONLY ===================================================
 
-  # ===== BEGIN BACKEND (Faria): queue, consumer, scheduled trigger ==========
-  queue:
-    - key: analysis-queue
-      name: Butterfly analysis queue
-      description: Runs heavy release-history analysis jobs asynchronously.
+  # ===== BEGIN BACKEND (Faria): consumer, scheduled trigger =================
   consumer:
     - key: analysis-consumer
       queue: analysis-queue
@@ -209,10 +206,14 @@ modules:
     - key: watchTrigger
       handler: index.watchTrigger
 
+resources:
+  - key: main
+    path: static/frontend/build
+
 app:
   runtime:
     name: nodejs22.x
-  id: ari:cloud:ecosystem::app/REPLACE-WITH-forge-register
+  id: ari:cloud:ecosystem::app/518f6636-b469-46d2-8157-c0e571acd28d
 permissions:
   scopes:
     # AI / Rovo: write tickets and retro pages as the user (Rovo asks them to confirm first)
