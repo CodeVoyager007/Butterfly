@@ -1,0 +1,162 @@
+[
+  {
+    "eventId": "comment:PAY-1:c-1",
+    "text": "Skeleton is up, using the same folder layout as orders-service.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "comment:PAY-23:c-2",
+    "text": "Sandbox allows 25 requests per second, fine for load tests.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "page_comment:PAGE_REFUNDS_SPEC:c-spec-q",
+    "text": "Do refunds need manager approval? If yes, above what amount? This changes the API, the admin screen and the emails.",
+    "expectedLabel": "question",
+    "expectedAnsweredByEventId": "comment:PAY-8:c-answer"
+  },
+  {
+    "eventId": "comment:PAY-7:c-3",
+    "text": "Can't start the refund endpoint until we know if approval is needed. Asked on the spec page.",
+    "expectedLabel": "blocker"
+  },
+  {
+    "eventId": "comment:PAY-19:c-4",
+    "text": "Adding a payments_admin role, will reuse it for refunds later.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "comment:PAY-9:c-5",
+    "text": "Refund screen is waiting on the approval question on the spec, picking up the logs dashboard meanwhile.",
+    "expectedLabel": "blocker"
+  },
+  {
+    "eventId": "comment:PAY-13:c-6",
+    "text": "JPY has no minor unit, fixed with Intl.NumberFormat.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "page_comment:PAGE_REFUNDS_SPEC:c-spec-nudge",
+    "text": "@Zara any update on the approval question? Four refund tickets are waiting on it.",
+    "expectedLabel": "question"
+  },
+  {
+    "eventId": "comment:PAY-3:c-7",
+    "text": "Looks good, merged. Nice test coverage.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "comment:PAY-10:c-8",
+    "text": "Emails depend on whether there is an approval step, waiting.",
+    "expectedLabel": "blocker"
+  },
+  {
+    "eventId": "comment:PAY-8:c-answer",
+    "text": "Sorry, missed this! Yes: refunds above $500 need manager approval. Below that, automatic.",
+    "expectedLabel": "decision",
+    "answersEventId": "page_comment:PAGE_REFUNDS_SPEC:c-spec-q",
+    "expectedDecisionUndocumented": true
+  },
+  {
+    "eventId": "comment:PAY-14:c-9",
+    "text": "Starting the API docs update.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "comment:PAY-12:c-10",
+    "text": "Dashboard ready for review.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "comment:PAY-12:c-11",
+    "text": "Omar can you review this when you get a chance?",
+    "expectedLabel": "question",
+    "expectedAnsweredByEventId": "comment:PAY-12:c-12"
+  },
+  {
+    "eventId": "comment:PAY-12:c-12",
+    "text": "On it tomorrow.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "comment:PAY-9:c-13",
+    "text": "Admin refund screen done, used the spec page for the flow.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "comment:PAY-11:c-14",
+    "text": "Integration ready for review.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "comment:PAY-11:c-15",
+    "text": "I'm out until Wednesday, will review when I'm back.",
+    "expectedLabel": "blocker"
+  },
+  {
+    "eventId": "comment:PAY-11:c-16",
+    "text": "Reopening: admin refund screen lets $800 refunds through with no approval. The spec never mentions approval. Found the rule in a comment on PAY-8.",
+    "expectedLabel": "blocker"
+  },
+  {
+    "eventId": "comment:PAY-11:c-17",
+    "text": "Right, approval above $500 is required. I will add it to the spec.",
+    "expectedLabel": "decision"
+  },
+  {
+    "eventId": "comment:PAY-11:c-18",
+    "text": "Approval step wired through API, admin screen and emails.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "comment:PAY-25:c-19",
+    "text": "Starting regression for v2.3.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "comment:PAY-28:c-20",
+    "text": "Checkout crashes on Safari 17 when 3-D Secure opens. P1.",
+    "expectedLabel": "blocker"
+  },
+  {
+    "eventId": "comment:PAY-28:c-21",
+    "text": "All hands on this one.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "comment:PAY-28:c-22",
+    "text": "Reproduced. The iframe sandbox attribute is missing allow-popups.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "comment:PAY-28:c-23",
+    "text": "Do we need to tell customers?",
+    "expectedLabel": "question",
+    "expectedAnsweredByEventId": "comment:PAY-28:c-24"
+  },
+  {
+    "eventId": "comment:PAY-28:c-24",
+    "text": "No, never reached production. Fix and move on.",
+    "expectedLabel": "decision"
+  },
+  {
+    "eventId": "comment:PAY-28:c-25",
+    "text": "Fix pushed, one line.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "comment:PAY-28:c-26",
+    "text": "Verified on Safari 17 and 18.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "comment:PAY-25:c-27",
+    "text": "Regression passed.",
+    "expectedLabel": "chat"
+  },
+  {
+    "eventId": "comment:PAY-26:c-28",
+    "text": "v2.3 released. Retro note: testing took forever this time.",
+    "expectedLabel": "chat"
+  }
+]

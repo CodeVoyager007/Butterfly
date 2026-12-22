@@ -1,0 +1,289 @@
+/* Live Timeline (3D with 2D fallback). Uses the existing design tokens from styles.css. */
+
+.live-timeline {
+  position: relative;
+  margin-bottom: 18px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.live-timeline-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 20px 22px 16px;
+}
+
+.live-timeline-head h3 {
+  margin: 6px 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.live-timeline-head p {
+  max-width: 520px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.live-timeline-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.live-timeline-toggle {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+
+.live-timeline-notice {
+  margin: 0 22px 12px;
+  padding: 10px 14px;
+  border: 1px solid rgba(244, 191, 175, 0.3);
+  border-radius: 10px;
+  background: rgba(244, 191, 175, 0.08);
+  color: var(--peach);
+  font-size: 12px;
+}
+
+/* Stage: night sky */
+.live-timeline-stage {
+  position: relative;
+  height: 340px;
+  margin: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 40%, rgba(12, 14, 22, 0.18), transparent 70%),
+    radial-gradient(ellipse 100% 100% at 50% 0%, #0b1020 0%, #05070d 75%);
+  overflow: hidden;
+}
+
+.live-timeline-stage canvas {
+  display: block;
+  outline: none;
+}
+
+.live-timeline-stage > .scene-canvas {
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+}
+
+.live-timeline-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--lavender-light);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.live-timeline-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 14px 22px 20px;
+  padding: 14px 16px;
+  border: 1px solid rgba(185, 165, 232, 0.3);
+  border-left: 3px solid var(--lavender);
+  border-radius: 12px;
+  background: var(--bg-soft);
+}
+
+.live-timeline-card strong {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.live-timeline-card > span:last-child {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.live-timeline-card .eyebrow {
+  color: var(--lavender-light);
+  font-size: 10px;
+  letter-spacing: 1.4px;
+}
+
+/* 3D view: a row of point chips under the canvas, for keyboard and screen-reader use. */
+.live-timeline-rail {
+  display: flex;
+  gap: 8px;
+  padding: 12px 22px 0;
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 220px;
+  scrollbar-width: thin;
+}
+
+.live-timeline-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-align: left;
+}
+
+.live-timeline-chip:hover {
+  border-color: var(--border-hover);
+  color: var(--text);
+}
+
+.live-timeline-chip[aria-pressed='true'] {
+  border-color: rgba(245, 239, 250, 0.25);
+  background: var(--gradient-brand);
+  color: #171522;
+  font-weight: 650;
+}
+
+.live-timeline-chip-day {
+  flex: 0 0 auto;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.live-timeline-chip-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 2D fallback: a horizontal track scaled to the release length. */
+.live-timeline-stage-2d {
+  display: flex;
+  align-items: center;
+  height: 120px;
+}
+
+.live-timeline-track {
+  position: relative;
+  width: calc(100% - 64px);
+  height: 2px;
+  margin: 0 32px;
+}
+
+.live-timeline-track-line {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--lavender), var(--peach));
+  opacity: 0.6;
+}
+
+.live-timeline-marker {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  margin-top: -9px;
+  padding: 0;
+  border: 2px solid var(--bg-soft);
+  border-radius: 50%;
+  background: var(--lavender);
+}
+
+.live-timeline-marker.kind-risk { background: var(--peach); }
+.live-timeline-marker.kind-finding { background: var(--amber); }
+.live-timeline-marker.kind-ship { background: var(--green); }
+.live-timeline-marker.kind-activity { background: #8c7fb8; }
+.live-timeline-marker.kind-start { background: var(--lavender); }
+.live-timeline-marker.kind-milestone { background: #d4c6f5; }
+
+.live-timeline-marker.is-active {
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  box-shadow: 0 0 0 4px rgba(185, 165, 232, 0.25);
+}
+
+.live-timeline-marker:hover {
+  transform: scale(1.15);
+}
+
+/* 3D label: stage ke andar selected point ka label */
+.tl3d-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  display: grid;
+  gap: 2px;
+  max-width: 240px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: rgba(36, 32, 51, 0.82);
+  border: 1px solid rgba(244, 191, 175, 0.45);
+  box-shadow: 0 0 18px rgba(244, 191, 175, 0.25);
+  color: #f2eefc;
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  will-change: transform;
+}
+
+.tl3d-label span {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f4bfaf;
+}
+
+.tl3d-label strong {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+  .live-timeline-head {
+    padding: 16px 16px 12px;
+  }
+
+  .live-timeline-stage {
+    height: 260px;
+    margin: 0 8px;
+  }
+
+  .live-timeline-card,
+  .live-timeline-notice {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+
+  .live-timeline-rail {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-timeline-marker:hover {
+    transform: none;
+  }
+}

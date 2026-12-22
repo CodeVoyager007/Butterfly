@@ -1,0 +1,21 @@
+.scene-canvas {
+  position: relative;
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 0%, #0b1020 0%, #05070d 75%);
+  border: 1px solid rgba(185, 165, 232, 0.16);
+}
+.scene-canvas canvas { display: block; width: 100% !important; height: 100% !important; outline: none; }
+.scene-fallback { width: 100%; }
+.scene-fallback-text { margin: 0; color: var(--muted, #a9a1bd); font-size: 14px; }
+.scene-loading {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  border-radius: 18px;
+  border: 1px dashed rgba(185, 165, 232, 0.2);
+  color: var(--muted, #a9a1bd);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
