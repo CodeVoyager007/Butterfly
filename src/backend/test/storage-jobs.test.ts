@@ -107,7 +107,7 @@ describe('analysis jobs', () => {
     const analysis = await getAnalysis(store, 'PAY', '10000');
     expect(analysis?.findings[0].daysSavedIfFixed).toBe(9.4);
     expect(Object.keys(analysis?.whatIfs ?? {})).toHaveLength(4);
-    expect(analysis?.algorithmVersion).toBe(1);
+    expect(analysis?.algorithmVersion).toBe(2);
     const patterns = await getPatterns(store, 'PAY');
     expect(patterns.find((p) => p.kind === 'unanswered_question')?.pastReleaseName).toBe('v2.3');
     expect((await getSettings(store, 'PAY')).releases?.map((r) => r.name)).toContain('v2.3');

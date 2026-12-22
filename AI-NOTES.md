@@ -14,7 +14,6 @@ patterns, the Rovo agent with its 4 actions, and the Forge LLM module.
 | `src/ai/rovo/dataSource.ts` | Where Rovo reads findings and warnings. Today: v2.3 demo JSON with real site links. Later: the backend plugs in KVS |
 | `src/ai/rovo/format.ts` | Rovo answer shape, follow-up ticket text, retro page (Confluence storage format, escaped) |
 | `src/ai/rovo/atlassianWriter.ts` | Creates the Jira ticket and the Confluence page **as the user** (`asUser`) |
-| `src/ai/devCheck.ts` | DEV ONLY web trigger `ai-check`: proves Forge LLM works on the deployed app |
 | `src/ai/test/` | 28 unit tests + the 31-comment prompt test runner |
 | `src/ai/index.ts` | Everything the backend imports from `src/ai` |
 | `src/index.ts` | Forge entry. Only an AI block for now, marked for Humema |
@@ -39,7 +38,7 @@ says to tell the user what will be created first.
 ## NOT verified (do these on your laptop)
 
 - `forge lint` itself (needs login)
-- Forge LLM at runtime: call shape, model choice. Check with the `ai-check` web trigger below
+- Verify the runtime model with a connected release and Forge logs.
 - Real model accuracy on the 31 comments (`--llm=anthropic` needs an API key and costs a little)
 - Rovo actually calling the actions on the demo site, and the confirmation card text
 - Creating a real ticket and page (scopes, issue type, page URL)
@@ -66,15 +65,10 @@ says to tell the user what will be created first.
    forge install --site one-atlas-jxaw.atlassian.net --product confluence
    ```
    If `forge deploy` asks to confirm new scopes or a major version, say yes.
-5. Test Forge LLM:
-   ```powershell
-   forge webtrigger create
-   curl.exe "<the url it prints>"
-   ```
-   Good result: `"source": "llm"`. If you see `"source": "template"`, read `logs` in the reply and run `forge logs`.
+5. Analyze a connected version with comments, review the labels and check Forge logs.
 6. Test Rovo on the demo site: open Rovo chat, pick the Butterfly agent, ask "Why did v2.3 slip?",
    then "What is at risk right now?", then "Write a retro page for v2.3 in space <your space key>".
-   Links point to Humema's seeded site (`src/shared/demo-site.json`), that is expected for now.
+   Confirm the links open on the installed site.
 7. Optional, real model on the 31 comments (needs a key from console.anthropic.com):
    ```powershell
    Copy-Item .env.example .env
@@ -93,7 +87,6 @@ says to tell the user what will be created first.
 ## For Humema Israr (backend)
 
 - `manifest.yml` and `src/index.ts`: keep the blocks marked `AI`. Add your modules around them.
-  The `ai-check` web trigger is DEV ONLY: remove it before submission.
 - Plug real data into Rovo: in `src/index.ts` call `setRovoDataSource({...})` with a source that reads
   `STORAGE_KEYS.analysis` and `STORAGE_KEYS.warnings` from KVS (interface in `src/ai/rovo/dataSource.ts`).
   If `startAnalysis` is given, the GET action starts a job when a release has no analysis yet.

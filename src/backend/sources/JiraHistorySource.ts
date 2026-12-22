@@ -884,7 +884,7 @@ export class JiraHistorySource implements HistorySource {
     let daysLate = 0;
     if (actualEndDate) {
       const raw = (Date.parse(actualEndDate) - Date.parse(plannedEndDate)) / DAY_MS;
-      daysLate = Number.isFinite(raw) ? Math.max(0, Math.round(raw)) : 0;
+      daysLate = Number.isFinite(raw) ? Math.max(0, Math.round(raw * 10) / 10) : 0;
     }
     const statuses = new Set<string>();
     for (const issue of issues) {

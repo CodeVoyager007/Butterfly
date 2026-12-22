@@ -8,6 +8,7 @@ import type { RovoDataSource } from '../ai';
 import { createAnalysisJob, type QueueLike } from './jobs';
 import type { HistorySource } from './sources/HistorySource';
 import {
+  watchEnabled,
   getAnalysis,
   getIssueWarnings,
   getProjectWarnings,
@@ -85,6 +86,7 @@ export function kvsRovoDataSource(deps: KvsRovoDeps): RovoDataSource {
     },
 
     async getLiveWarnings(projectKey: string, issueKey?: string): Promise<WatchWarning[]> {
+      if (!(await watchEnabled(store, projectKey.toUpperCase()))) return [];
       if (issueKey) {
         const warnings = await getIssueWarnings(store, issueKey.toUpperCase());
         return warnings.filter((w) => !w.dismissed);

@@ -20,6 +20,7 @@ function payload(req: JsonRequest): Record<string, unknown> {
 
 export function guessLabel(text: string): CommentLabelKind {
   const t = text.toLowerCase();
+  if (/\bany update\b/.test(t) && t.includes('?')) return 'question';
   if (
     /(waiting|can't start|cannot start|blocked|until we know|depends? on|out until|crash|reopen)/.test(
       t,
@@ -64,7 +65,7 @@ export function keywordMockClient(): LlmClient {
       if (req.name === 'match_answer') {
         const candidates = (payload(req).candidates ?? []) as PromptComment[];
         const hit = candidates.find(
-          (c) => guessLabel(c.text) === 'decision' || /\bon it\b/i.test(c.text),
+          (c) => guessLabel(c.text) === 'decision' || /^\s*on it\b(?!.*\?)/i.test(c.text),
         );
         return { answeredByEventId: hit?.eventId ?? 'none', score: 0.5, reason: 'keyword guess' };
       }

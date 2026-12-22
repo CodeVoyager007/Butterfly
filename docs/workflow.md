@@ -12,7 +12,7 @@ Two workflows in one page:
 
 ```mermaid
 flowchart TD
-  S([Open Jira project → Butterfly tab]) --> P[Pick a release<br/>e.g. v2.3, 11 days late]
+  S([Open Jira project → Butterfly tab]) --> P[Pick a release<br/>e.g. v2.3, 11.4 days late]
   P --> C{Already analysed?}
   C -- yes --> V[Load timeline + findings instantly]
   C -- no --> J[Start analysis<br/>progress: collecting → labeling → scoring → explaining]

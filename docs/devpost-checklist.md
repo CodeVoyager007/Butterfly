@@ -1,37 +1,23 @@
-# Devpost Checklist
+# Codegeist release checklist
 
-## Submission basics
-- [ ] Project is new/rebuilt after Oct 27 (rule check).
-- [ ] Submitter meets age-of-majority requirement in their country.
-- [ ] Submission completed before **Dec 22, 12:00 PM PT** (Dec 23, 1:00 AM PKT).
+[Rules](https://codegeist2026.devpost.com/rules) · [Forge distribution](https://developer.atlassian.com/platform/forge/distribute-your-apps/) · [Judge instructions](judges.md) · [Submission copy](devpost.md)
 
-## Required assets
-- [ ] Project title: Butterfly
-- [ ] Tagline: "Find the one small moment that made your release late."
-- [ ] Description: problem, what it does, how it works, how built (Forge/Rovo/Jira/Confluence).
-- [ ] Demo video (YouTube, < 5 min) linked.
-- [ ] Repo link: https://github.com/CodeVoyager007/Butterfly
-- [ ] Screenshots (timeline replay, finding with evidence, what-if, Rovo answer).
-- [ ] Architecture image: `docs/diagrams/00-devpost-architecture.png`
+## Local verification
 
-## Demo video beats (< 5 min)
-1. Hook (20s): v2.3 shipped 11 days late; team blamed testing.
-2. Rewind (60s): drag slider, board replays, line turns red.
-3. Butterfly (60s): day 3 spec question, 4 tickets waiting.
-4. What-if (30s): answered on day 3 -> ~9 days earlier.
-5. Rovo (45s): "Why did v2.3 slip?" + cited answer + retro action.
-6. Never again (45s): v2.4 warning (or show fallback if cut).
-7. Close (20s): "Every delay starts small. Butterfly finds it."
+- [x] Production frontend build, TypeScript, lint, backend tests and fixture checks.
+- [x] Offline AI label and answer matching checks. These only exercise the local mock.
+- [x] Production bundle exercised against local handlers with simulated Forge services.
+- [x] Sample release works without a seeded project. Live Jira is separate.
+- [x] Development web trigger removed from manifest. Offline manifest validation passed.
+- [x] [Overview](submission/overview.jpg), [Replay](submission/replay.jpg), [Findings](submission/evidence.jpg), [What if](submission/scenario.jpg), [sample answer](submission/answer.jpg), [source](submission/source.jpg), [retro](submission/retro.jpg) and [architecture](diagrams/00-devpost-architecture.png).
 
-## Narrative checks
-- [ ] Clearly states "Apps for Software Teams" track.
-- [ ] Mentions Rovo agent (bonus prize).
-- [ ] Shows evidence links / confidence (trust angle).
-- [ ] Shows calculation is deterministic, AI explains (credibility).
-- [ ] Uses the red-herring twist (testing/Safari bug not the cause).
+- [x] [Local captioned walkthrough](submission/Butterfly-walkthrough.mp4) using the offline sample.
 
-## Final technical checks
-- [ ] App deployed on Forge dev site.
-- [ ] v2.3 analysis cached/precomputed.
-- [ ] No secrets in repo/video.
-- [ ] README has setup + demo steps.
+## Connected acceptance checks
+
+- [ ] Authenticate the Forge CLI with the registered app contributor account. Run `forge lint` and `forge install list`. Confirm the correct app and environment.
+- [ ] Run `npm run build -w static/frontend` before `forge deploy -e development`. Install or upgrade on a test site with Jira and Confluence. Review consent and app access.
+- [ ] Follow [both test paths](judges.md). Check a real queued analysis, Forge LLM labels, source visibility, the native Rovo agent, a disposable follow-up ticket, cancel and confirm of a test retro page and one scheduled Watch cycle. Verify results in Forge logs. Remove test records only with the site owner's permission.
+- [ ] Deploy the verified version to production. Enable sharing in the developer console, generate an installation link and repeat the judge path on a second site. Supply the link on Devpost.
+- [ ] Confirm team eligibility, IP rights and consent to publish. Check the video for private data. Upload a public English YouTube walkthrough under five minutes. Include the model credit from the submission copy.
+- [ ] Add the video URL, installation link, English instructions and description. Select Apps for Software Teams and Best Agents if applicable. Confirm submission before December 22, 2026 at 12 PM Pacific time.

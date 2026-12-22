@@ -51,7 +51,7 @@ export interface ReleaseSummary extends ReleaseRef {
   startDate: ISODateTime; // first issue created or sprint start, whichever earlier
   plannedEndDate: ISODateTime; // Jira version releaseDate as originally planned
   actualEndDate: ISODateTime | null; // when the last issue was done / version released; null = live
-  daysLate: number; // actualEnd - plannedEnd in calendar days (0 if on time or live)
+  daysLate: number; // actualEnd - plannedEnd in days rounded to one decimal (0 if on time or live)
   issueKeys: string[];
   confluencePageIds: string[]; // pages linked from the release's issues
   /** Board columns in order, so the replay can draw them. */
@@ -307,13 +307,20 @@ export interface AnalysisJobStatus {
 // ---------------------------------------------------------------------------
 
 export interface ResolverContracts {
-  listReleases: { payload: { projectKey: string }; result: ReleaseSummary[] };
+  getWatchMode: { payload: Record<string, never>; result: boolean };
+  setWatchMode: { payload: { enabled: boolean }; result: boolean };
+  getReleaseAnalysis: { payload: { releaseId: string; projectKey?: string }; result: AnalysisResult };
+  requestConfluenceApproval: {
+    payload: { projectKey: string; releaseId: string; releaseName: string; content: string; spaceKey?: string };
+    result: { approvalId: string; pageUrl: string; status: 'created'; message: string };
+  };
+  listReleases: { payload: { projectKey?: string }; result: ReleaseSummary[] };
   startAnalysis: { payload: ReleaseRef & { force?: boolean }; result: AnalysisJobStatus };
   getJobStatus: { payload: { jobId: string }; result: AnalysisJobStatus };
   getTimeline: { payload: ReleaseRef; result: Timeline };
   getFindings: { payload: ReleaseRef; result: AnalysisResult };
   getWhatIf: { payload: ReleaseRef & { waitId: string }; result: WhatIfResult };
-  getIssueWarnings: { payload: { issueKey: string }; result: WatchWarning[] };
+  getIssueWarnings: { payload: { issueKey?: string; projectKey?: string; releaseId?: string }; result: WatchWarning[] };
   dismissWarning: { payload: { warningId: string }; result: { ok: true } };
 }
 
@@ -351,6 +358,9 @@ export interface CreateRetroPageInput {
 // ---------------------------------------------------------------------------
 
 export const STORAGE_KEYS = {
+  watchEnabled: (projectKey: string) => 'watch-enabled:' + projectKey,
+  retro: (project: string, space: string, version: string, account: string) =>
+    ['retro', project, space, version, account].join(':'),
   timeline: (projectKey: string, versionId: string) => `timeline:${projectKey}:${versionId}`,
   timelineChunk: (projectKey: string, versionId: string, n: number) =>
     `timeline:${projectKey}:${versionId}:chunk:${n}`,
@@ -362,7 +372,7 @@ export const STORAGE_KEYS = {
   settings: (projectKey: string) => `settings:${projectKey}`,
 } as const;
 
-export const ALGORITHM_VERSION = 1;
+export const ALGORITHM_VERSION = 2;
 
 /** Tunables. Kept here so QA and the demo can change them in one place. */
 export const DEFAULTS = {

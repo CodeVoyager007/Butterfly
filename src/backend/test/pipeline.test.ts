@@ -88,8 +88,8 @@ describe('analysis pipeline on v2.3', () => {
     expect(whatIfs[R12].daysSaved).toBe(0);
 
     const { analysis } = await analyzeTimeline(timeline, labels!, { now: NOW });
-    expect(analysis.algorithmVersion).toBe(1);
-    expect(analysis.release.daysLate).toBe(11);
+    expect(analysis.algorithmVersion).toBe(2);
+    expect(analysis.release.daysLate).toBe(11.4);
     expect(analysis.release.actualEndDate).toBe('2026-12-04T09:36:00Z');
     expect(analysis.release.plannedEndDate).toBe('2026-11-23T00:00:00Z');
     expect(analysis.release.startDate).toBe('2026-11-02T00:00:00Z');

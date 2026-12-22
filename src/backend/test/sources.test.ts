@@ -19,6 +19,7 @@ const SITE = 'https://example.atlassian.net';
 
 function fakeClient(overrides: {
   jqlFallback?: boolean;
+  completedAt?: string;
   failVersionBuild?: boolean;
   versions?: unknown[];
 } = {}) {
@@ -74,7 +75,8 @@ function fakeClient(overrides: {
                 fields: {
                   summary: 'Refund endpoint',
                   issuetype: { name: 'Task' },
-                  status: { name: 'In Progress' },
+                  status: { name: overrides.completedAt ? 'Done' : 'In Progress' },
+                  resolutiondate: overrides.completedAt,
                   assignee: { accountId: 'a2', displayName: 'Omar' },
                   creator: { accountId: 'a1', displayName: 'Ali Raza' },
                   created: '2026-12-01T09:00:00Z',
@@ -194,6 +196,14 @@ describe('Jira/Confluence text and link helpers', () => {
 });
 
 describe('JiraHistorySource', () => {
+  it('preserves partial days between the target and the final resolution', async () => {
+    const { client } = fakeClient({ jqlFallback: true, completedAt: '2026-12-21T09:36:00Z' });
+    const source = new JiraHistorySource({ client });
+    const { release } = await source.getTimeline('PAY', 'v3.0');
+    expect(release.daysLate).toBe(11.4);
+  });
+
+
   it('builds a full live timeline with pagination fallback, comments, links and Confluence pages', async () => {
     const { client, calls } = fakeClient({ jqlFallback: true });
     const source = new JiraHistorySource({ client, now: () => new Date('2026-12-20T00:00:00Z') });

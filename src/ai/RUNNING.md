@@ -37,17 +37,7 @@ Flags: `--explain` (finding text), `--batch=N`, `--out=FILE`, `--strict` (exit 1
 
 ## 4. Inside Forge (once the demo site works)
 
-The manifest has a DEV ONLY web trigger `ai-check` that calls Forge LLM from the deployed app:
-
-```powershell
-forge webtrigger create     # pick ai-check, copy the URL
-curl.exe "<url>"            # explains the v2.3 butterfly with Forge LLM, shows "source": "llm" if it worked
-curl.exe "<url>?mode=labels"   # full 31-comment test inside Forge (may hit the 25 s limit)
-forge logs
-```
-
-Model: `forge variables set FORGE_LLM_MODEL <id>`, or it picks an active Sonnet, then Haiku.
-Remove the `ai-check` web trigger from manifest.yml before the Devpost submission.
+Analyze a Jira version with comments from the connected project page. Check the findings against the original evidence and inspect Forge logs for model errors or fallback text. Use the native Rovo agent to check the installed actions.
 
 ## What is where
 
@@ -62,10 +52,9 @@ Remove the `ai-check` web trigger from manifest.yml before the Devpost submissio
 | `llm/mockLlm.ts`        | offline mock and oracle                                                     |
 | `patterns.ts`           | watch patterns from past findings + warning text (no LLM, numbers exact)    |
 | `rovo/actions.ts`       | the 4 Rovo action handlers                                                  |
-| `rovo/dataSource.ts`    | where Rovo reads findings/warnings: demo JSON now, KVS once backend is in   |
+| `rovo/dataSource.ts`    | where Rovo reads findings/warnings: KVS in Forge, fixtures in isolated tests   |
 | `rovo/format.ts`        | Rovo answer shape, ticket text, retro page HTML                             |
 | `rovo/atlassianWriter.ts` | creates the Jira ticket / Confluence page as the user                     |
-| `devCheck.ts`           | DEV ONLY web trigger to test Forge LLM on the site                          |
 | `test/`                 | scorer, laptop runner, self test, unit tests                                |
 
 `decisionUndocumented` is a data rule, not AI: a decision counts as undocumented when no related

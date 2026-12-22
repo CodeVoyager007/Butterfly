@@ -16,7 +16,7 @@ import type {
   WatchWarning,
   WhatIfResult,
 } from '../shared/types';
-import { ALGORITHM_VERSION } from '../shared/types';
+import { ALGORITHM_VERSION, STORAGE_KEYS } from '../shared/types';
 import {
   forgeLlmClient,
   forgeWriter,
@@ -26,11 +26,11 @@ import {
 import { createAnalysisJob, type Labeler, type QueueLike } from './jobs';
 import { buildSchedule, computeWhatIf } from './whatIf';
 import { detectWaits } from './waits';
-import { createHybridHistorySource } from './sources/HybridHistorySource';
 import { createFixtureHistorySource } from './sources/FixtureHistorySource';
 import { createJiraHistorySource } from './sources/JiraHistorySource';
 import type { HistorySource } from './sources/HistorySource';
 import {
+  watchEnabled,
   getAnalysis,
   getIssueWarnings,
   getJob,
@@ -52,6 +52,7 @@ export interface BackendDeps {
   llm?: LlmClient;
   labeler?: Labeler;
   writer?: AtlassianWriter;
+  canManageWatch?: (key: string) => Promise<boolean>;
   log?: (msg: string) => void;
   now?: () => Date;
   defaultProjectKey?: string;
@@ -80,6 +81,8 @@ export interface RovoAnswer {
 type HandlerResult<T> = Promise<ResolverResponse<T>>;
 
 export interface BackendHandlers {
+  getWatchMode: (payload: unknown, context?: unknown) => HandlerResult<boolean>;
+  setWatchMode: (payload: unknown, context?: unknown) => HandlerResult<boolean>;
   listReleases: (payload: unknown, context?: unknown) => HandlerResult<ReleaseSummary[]>;
   startAnalysis: (payload: unknown, context?: unknown) => HandlerResult<AnalysisJobStatus>;
   getJobStatus: (payload: unknown, context?: unknown) => HandlerResult<AnalysisJobStatus>;
@@ -295,7 +298,7 @@ export function createBackendHandlers(deps: BackendDeps): BackendHandlers {
     (deps.defaultProjectKey ?? process.env.BUTTERFLY_PROJECT_KEY ?? 'PAY').toUpperCase();
 
   const projectKeyFor = (p: Rec, context?: unknown): string =>
-    (text(p.projectKey) ?? contextProjectKey(context) ?? defaultProject()).toUpperCase();
+    (contextProjectKey(context) ?? text(p.projectKey) ?? defaultProject()).toUpperCase();
 
   const versionFor = (p: Rec): string | undefined => {
     const nested = rec(p.release);
@@ -380,6 +383,20 @@ export function createBackendHandlers(deps: BackendDeps): BackendHandlers {
   };
 
   const handlers: BackendHandlers = {
+    getWatchMode: (payload, context) =>
+      wrap('getWatchMode', async () => ({
+        ok: true, data: await watchEnabled(deps.store, projectKeyFor(rec(payload), context)),
+      })),
+    setWatchMode: (payload, context) =>
+      wrap('setWatchMode', async () => {
+        const key = contextProjectKey(context);
+        const enabled = rec(payload).enabled;
+        if (!key || typeof enabled !== 'boolean' || !(await deps.canManageWatch?.(key))) {
+          throw new HandlerError('PERMISSION_DENIED', 'A Jira project administrator can change Watch mode.');
+        }
+        await deps.store.set(STORAGE_KEYS.watchEnabled(key), enabled);
+        return { ok: true, data: enabled };
+      }),
     listReleases: (payload, context) =>
       wrap('listReleases', async () => {
         const p = rec(payload);
@@ -504,7 +521,9 @@ export function createBackendHandlers(deps: BackendDeps): BackendHandlers {
     getIssueWarnings: (payload, context) =>
       wrap('getIssueWarnings', async () => {
         const p = rec(payload);
-        const issueKey = (text(p.issueKey) ?? contextIssueKey(context))?.toUpperCase();
+        const project = contextProjectKey(context);
+        if (project && !(await watchEnabled(deps.store, project))) return { ok: true, data: [] };
+        const issueKey = (contextIssueKey(context) ?? text(p.issueKey))?.toUpperCase();
         if (issueKey) {
           if (!isValidIssueKey(issueKey)) return { ok: true, data: [] };
           const warnings = await getIssueWarnings(deps.store, issueKey);
@@ -549,10 +568,17 @@ export function createBackendHandlers(deps: BackendDeps): BackendHandlers {
         if (!content) throw new HandlerError('NOT_FOUND', 'Retrospective content is required.');
         const settings = await getSettings(deps.store, projectKey);
         const spaceKey =
+          text(p.spaceKey) ??
           settings.confluenceSpaceKey ??
           deps.confluenceSpaceKey ??
           process.env.DEMO_CONFLUENCE_SPACE_KEY ??
           'PAYDOCS';
+        const versionId = versionFor(p);
+        const receipt = versionId
+          ? STORAGE_KEYS.retro(projectKey, spaceKey, versionId, text(rec(context).accountId) ?? 'local')
+          : undefined;
+        const prior = receipt && await deps.store.get<ApprovalResult>(receipt);
+        if (prior) return { ok: true, data: { ...prior, message: 'Retrospective already published.' } };
         const writer = deps.writer ?? forgeWriter();
         const title = `Release retrospective — ${projectKey} / ${releaseName}`;
         const created = await writer.createPage({
@@ -560,15 +586,14 @@ export function createBackendHandlers(deps: BackendDeps): BackendHandlers {
           title,
           storageBody: markdownToStorageHtml(content),
         });
-        return {
-          ok: true,
-          data: {
-            approvalId: created.id,
-            pageUrl: created.url,
-            status: 'created' as const,
-            message: `Retrospective page created in space ${spaceKey}.`,
-          },
+        const data: ApprovalResult = {
+          approvalId: created.id,
+          pageUrl: created.url,
+          status: 'created',
+          message: 'Retrospective page created in space ' + spaceKey + '.',
         };
+        if (receipt) await deps.store.set(receipt, data);
+        return { ok: true, data };
       }),
 
     askRovo: async (payload, context) => {
@@ -597,6 +622,9 @@ export function createBackendHandlers(deps: BackendDeps): BackendHandlers {
         }
 
         if (isRiskQuestion && !versionMatch) {
+          if (!(await watchEnabled(deps.store, projectKey))) {
+            return { answer: 'Watch mode is off for ' + projectKey + '.', sources: [] };
+          }
           const warnings = issueMatch
             ? (await getIssueWarnings(deps.store, issueMatch[1].toUpperCase())).filter(
                 (w) => !w.dismissed,
@@ -698,13 +726,7 @@ export function createBackendHandlers(deps: BackendDeps): BackendHandlers {
 /** Forge runtime dependencies with lazy queue/KVS/LLM initialization. */
 export function createForgeDeps(overrides: Partial<BackendDeps> = {}): BackendDeps {
   const store = overrides.store ?? forgeStore();
-  const source =
-    overrides.source ??
-    createHybridHistorySource({
-      store,
-      fixture: createFixtureHistorySource(),
-      jira: createJiraHistorySource(),
-    });
+  const source = overrides.source ?? createJiraHistorySource();
   const lazyQueue: QueueLike = {
     async push(events) {
       const { Queue } = await import('@forge/events');
@@ -719,6 +741,13 @@ export function createForgeDeps(overrides: Partial<BackendDeps> = {}): BackendDe
     llm: overrides.llm ?? forgeLlmClient(),
     labeler: overrides.labeler,
     writer: overrides.writer,
+    canManageWatch: overrides.canManageWatch ?? (async (key) => {
+      const { default: api, route } = await import('@forge/api');
+      const result = await api.asUser().requestJira(
+        route`/rest/api/3/mypermissions?projectKey=${key}&permissions=ADMINISTER_PROJECTS`,
+      );
+      return result.ok && (await result.json()).permissions?.ADMINISTER_PROJECTS?.havePermission === true;
+    }),
     log: overrides.log ?? ((msg) => console.log(msg)),
     now: overrides.now ?? (() => new Date()),
     defaultProjectKey:

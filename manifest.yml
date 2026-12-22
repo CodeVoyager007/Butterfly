@@ -166,15 +166,6 @@ modules:
         function: resolver
   # ===== END BACKEND UI: Custom UI modules =================================
 
-  # ===== BEGIN AI (Ayesha): DEV ONLY, remove before Devpost submission =====
-  webtrigger:
-    - key: ai-check
-      function: aiCheck
-      urlFormat: v2
-      response:
-        type: dynamic
-  # ===== END AI: DEV ONLY ===================================================
-
   # ===== BEGIN BACKEND (Humema): consumer, scheduled trigger =================
   consumer:
     - key: analysis-consumer
@@ -196,8 +187,6 @@ modules:
       handler: index.createFollowUpTicket
     - key: createRetroPage
       handler: index.createRetroPage
-    - key: aiCheck
-      handler: index.aiCheck
     # ----- Backend functions (Humema): resolver, analysis consumer, watch trigger -----
     - key: resolver
       handler: index.resolver

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import timelineFixture from './shared/mock/v2.3-timeline.json';
 import analysisFixture from './shared/mock/v2.3-analysis.expected.json';
@@ -100,7 +100,7 @@ type WaitView = {
 };
 
 // The standalone demo uses fixtures. The Forge build uses connected data by default.
-const isDemo = import.meta.env.DEV || import.meta.env.MODE === 'demo' || import.meta.env.VITE_DEMO_DATA === 'true';
+const standalone = import.meta.env.DEV || import.meta.env.MODE === 'demo' || import.meta.env.VITE_DEMO_DATA === 'true';
 
 const EMPTY_TIMELINE = { events: [], initialIssues: [] } as unknown as Timeline;
 
@@ -118,15 +118,8 @@ const EMPTY_ANALYSIS = {
   waitingMap: { waits: [], edges: [], criticalPath: [] },
 } as unknown as AnalysisResult;
 
-const initialTimeline = (isDemo ? timelineFixture : EMPTY_TIMELINE) as Timeline;
-// The fixture stores whole days. Use the release timestamps for fractional scenarios.
-const demoDelay = (Date.parse(analysisFixture.release.actualEndDate) -
-  Date.parse(analysisFixture.release.plannedEndDate)) / 86_400_000;
-const initialAnalysis = (isDemo ? {
-  ...analysisFixture,
-  release: { ...analysisFixture.release, daysLate: demoDelay },
-} : EMPTY_ANALYSIS) as AnalysisResult;
-const initialWarnings = (isDemo ? warningsFixture : []) as WatchWarning[];
+const DemoContext = createContext(false);
+const sample = analysisFixture as AnalysisResult;
 
 const nav: Page[] = ['Dashboard', 'Rewind', 'Find the Butterfly', 'What If', 'Retro'];
 const titles: Record<Page, string> = {
@@ -167,7 +160,7 @@ function plural(count: number, word: string) {
 }
 
 function shortWait(item: Finding) {
-  if (isDemo && item.waitId === 'wait:unanswered_question:Q1') return 'Refund approval question left unanswered';
+  if (item.waitId === 'wait:unanswered_question:Q1') return 'Refund approval question left unanswered';
   if (item.kind === 'review_wait') {
     const key = item.headline.match(/[A-Z]+-\d+/)?.[0];
     if (key) return `${key} waited for review`;
@@ -212,25 +205,10 @@ async function getForgeInvoke(): Promise<ForgeInvoke> {
   }
 }
 
-async function callResolver<T>(
+async function invokeResolver<T>(
   resolverName: string,
   payload: Record<string, unknown> = {},
 ): Promise<T> {
-  if (isDemo) {
-    if (resolverName === 'listReleases') return [initialAnalysis.release] as T;
-    if (resolverName === 'getIssueWarnings') return initialWarnings as T;
-    if (resolverName === 'dismissWarning') return undefined as T;
-    if (resolverName === 'getWhatIf') {
-      const wait = initialAnalysis.findings.find(item => item.waitId === payload.waitId);
-      if (!wait) throw new Error('Choose a wait from this release.');
-      return {
-        daysSaved: wait.daysSavedIfFixed,
-        affectedIssues: wait.heldIssueKeys,
-        explanation: wait.explanation,
-        sourceLinks: wait.sourceLinks,
-      } as T;
-    }
-  }
   const invoke = await getForgeInvoke();
 
   const response = await invoke<ResolverResponse<T>>(
@@ -277,7 +255,96 @@ async function callResolver<T>(
   return response as T;
 }
 
+async function sampleResolver<T>(name: string, payload: Record<string, unknown> = {}): Promise<T> {
+  if (name === 'listReleases') return [sample.release] as T;
+  if (name === 'getIssueWarnings') return warningsFixture as T;
+  if (name === 'dismissWarning') return undefined as T;
+  if (name === 'getWhatIf') {
+    const wait = sample.findings.find(item => item.waitId === payload.waitId);
+    if (!wait) throw new Error('Choose a wait from this release.');
+    return {
+      daysSaved: wait.daysSavedIfFixed,
+      affectedIssues: wait.heldIssueKeys,
+      explanation: wait.explanation,
+      sourceLinks: wait.sourceLinks,
+    } as T;
+  }
+  throw new Error('This action requires a connected Jira project.');
+}
+
+function IssueWatch({ issue }: { issue: string }) {
+  const [warnings, setWarnings] = useState<WatchWarning[]>([]);
+  const [status, setStatus] = useState('Checking for delays...');
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      const enabled = await invokeResolver<boolean>('getWatchMode');
+      const items = enabled ? await invokeResolver<WatchWarning[]>('getIssueWarnings') : [];
+      if (!active) return;
+      setWarnings(items);
+      setStatus(!enabled ? 'Watch is off. A project admin can enable it in Butterfly settings.'
+        : items.length ? '' : 'No active warnings for this issue.');
+    }
+    void load().catch(() => { if (active) setStatus('Could not load warnings. Reopen this panel to retry.'); });
+    return () => { active = false; };
+  }, [issue]);
+  async function dismiss(id: string) {
+    try {
+      await invokeResolver('dismissWarning', { warningId: id });
+      setWarnings(list => list.filter(item => item.id !== id));
+      setStatus('Warning dismissed.');
+    } catch {
+      setStatus('Could not dismiss this warning.');
+    }
+  }
+  return (
+    <section className="issue-watch">
+      <h2>Watch &middot; {issue}</h2>
+      <p role="status">{status}</p>
+      {warnings.map(item => <article key={item.id}>
+        <p>{item.message}</p>
+        {item.sourceLinks.map(link => (
+          <button key={link.url} onClick={() => openConnectedSource(link.url)}>{link.label}</button>
+        ))}
+        <button onClick={() => void dismiss(item.id)}>Dismiss</button>
+      </article>)}
+    </section>
+  );
+}
+
+function openConnectedSource(url: string) {
+  const resolved = url.replace('{{SITE}}', '');
+  if (!/^(https?:\/\/|\/(?![\/\\]))/i.test(resolved)) return;
+  void import('@forge/bridge')
+    .then(({ router }) => router.open(resolved))
+    .catch(() => window.alert('Could not open this source in Jira.'));
+}
+
 function App() {
+  const [issue, setIssue] = useState<string | null>(standalone ? '' : null);
+  useEffect(() => {
+    if (standalone) return;
+    void import('@forge/bridge')
+      .then(({ view }) => view.getContext())
+      .then(ctx => setIssue(ctx.moduleKey === 'butterfly-issue-panel' ? ctx.extension.issue?.key ?? '' : ''))
+      .catch(() => setIssue(''));
+  }, []);
+  const [demo, setDemo] = useState(standalone);
+  if (issue === null) return <p className="analysis-status" role="status">Connecting to Jira...</p>;
+  if (issue) return <IssueWatch issue={issue} />;
+  return (
+    <DemoContext.Provider value={demo}>
+      <Workspace key={demo ? 'sample' : 'jira'} switchMode={() => setDemo(!demo)} />
+    </DemoContext.Provider>
+  );
+}
+
+function Workspace({ switchMode }: { switchMode: () => void }) {
+  const isDemo = useContext(DemoContext);
+  const callResolver = isDemo ? sampleResolver : invokeResolver;
+  const initialAnalysis = isDemo ? sample : EMPTY_ANALYSIS;
+  const initialTimeline = isDemo ? timelineFixture as Timeline : EMPTY_TIMELINE;
+  const initialWarnings = isDemo ? warningsFixture as WatchWarning[] : [];
   const [page, setPage] = useState<Page>('Dashboard');
 
   const [timeline, setTimeline] = useState<Timeline>(initialTimeline);
@@ -295,7 +362,7 @@ function App() {
   const [loadingAnalysis, setLoadingAnalysis] = useState(false);
   const [releases, setReleases] = useState<ReleaseOption[]>([]);
   const [selectedRelease, setSelectedRelease] = useState('');
-  const [loadingReleases, setLoadingReleases] = useState(false);
+  const [loadingReleases, setLoadingReleases] = useState(!isDemo);
   const [releaseError, setReleaseError] = useState('');
   const [analysisError, setAnalysisError] = useState('');
 
@@ -310,7 +377,33 @@ function App() {
   const [rovoError, setRovoError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const [watchEnabled, setWatchEnabled] = useState(true);
+  const [watchEnabled, setWatchEnabled] = useState(isDemo);
+  const [watchPending, setWatchPending] = useState(!isDemo);
+  const [watchMessage, setWatchMessage] = useState('');
+  useEffect(() => {
+    if (isDemo) return;
+    let active = true;
+    void invokeResolver<boolean>('getWatchMode')
+      .then(enabled => { if (active) setWatchEnabled(enabled); })
+      .catch(() => { if (active) setWatchMessage('Could not load Watch settings.'); })
+      .finally(() => { if (active) setWatchPending(false); });
+    return () => { active = false; };
+  }, [isDemo]);
+
+  async function changeWatch(enabled: boolean) {
+    if (watchPending) return;
+    if (isDemo) return setWatchEnabled(enabled);
+    setWatchPending(true);
+    setWatchMessage('');
+    try {
+      setWatchEnabled(await invokeResolver<boolean>('setWatchMode', { enabled }));
+      setWatchMessage('Saved for this Jira project.');
+    } catch (error) {
+      setWatchMessage(error instanceof Error ? error.message : 'Could not save Watch mode.');
+    } finally {
+      setWatchPending(false);
+    }
+  }
   const [watchWarnings, setWatchWarnings] = useState<WarningRecord[]>(
     initialWarnings as WarningRecord[],
   );
@@ -320,6 +413,8 @@ function App() {
 
   const publishDialog = useRef<HTMLDialogElement>(null);
   const [approvalLoading, setApprovalLoading] = useState(false);
+  const [targetSpace, setTargetSpace] = useState('');
+  const [publishedUrl, setPublishedUrl] = useState('');
   const [approvalMessage, setApprovalMessage] = useState('');
   const [approvalError, setApprovalError] = useState('');
 
@@ -475,9 +570,11 @@ function App() {
       try {
         let result: AnalysisResult;
         try {
-          result = await callResolver<AnalysisResult>('getReleaseAnalysis', payload);
+          result = force
+            ? await runAndWaitForAnalysis({ ...payload, force: true })
+            : await callResolver<AnalysisResult>('getReleaseAnalysis', payload);
         } catch (error) {
-          if ((error as { code?: string })?.code !== 'NOT_ANALYZED_YET') throw error;
+          if (force || (error as { code?: string })?.code !== 'NOT_ANALYZED_YET') throw error;
           result = await runAndWaitForAnalysis(payload);
         }
 
@@ -615,11 +712,7 @@ function App() {
       return;
     }
 
-    const resolved = url.replace('{{SITE}}', '');
-    if (!/^(https?:\/\/|\/(?![\/\\]))/i.test(resolved)) return;
-    void import('@forge/bridge')
-      .then(({ router }) => router.open(resolved))
-      .catch(() => window.alert('Could not open this source in Jira.'));
+    openConnectedSource(url);
   };
 
   const prompts = [
@@ -681,7 +774,7 @@ function App() {
   };
 
   const loadWarnings = useCallback(async () => {
-    if (!watchEnabled) return;
+    if (!watchEnabled || !release.versionId) return;
 
     setWatchLoading(true);
     setWatchError('');
@@ -709,7 +802,7 @@ function App() {
     } finally {
       setWatchLoading(false);
     }
-  }, [watchEnabled, selectedRelease, release.projectKey, dismissedIds]);
+  }, [watchEnabled, selectedRelease, release.projectKey, release.versionId, dismissedIds, callResolver]);
 
   useEffect(() => {
     if (watchEnabled) {
@@ -782,12 +875,14 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
           projectKey: release.projectKey,
           releaseName: release.name,
           content: retroText,
+          spaceKey: targetSpace.trim() || undefined,
         },
       );
 
       const base = result.message || 'Retrospective published.';
 
-      setApprovalMessage(result.pageUrl ? `${base} ${result.pageUrl}` : base);
+      setApprovalMessage(base);
+      setPublishedUrl(result.pageUrl ?? '');
     } catch (error) {
       setApprovalError(
         error instanceof Error
@@ -802,6 +897,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
   useEffect(() => {
     setApprovalMessage('');
     setApprovalError('');
+    setPublishedUrl('');
     publishDialog.current?.close();
   }, [release.versionId]);
 
@@ -866,7 +962,16 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
             </div>
           )}
 
+          {isDemo && !standalone && (
+            <div className="sample-bar">
+              <span>Sample release &middot; No Jira changes</span>
+              <button type="button" onClick={switchMode}>Return to Jira</button>
+            </div>
+          )}
           {!isDemo && <div className="release-picker-bar">
+            <button type="button" className="sample-link" disabled={approvalLoading} onClick={switchMode}>
+              Explore sample release
+            </button>
             <div>
               <span className="eyebrow">ACTIVE RELEASE</span>
               <strong>{releaseLabel}</strong>
@@ -903,6 +1008,9 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
             </button>
           </div>}
 
+          {!isDemo && (loadingReleases || loadingAnalysis) && (
+            <p className="analysis-status" role="status">{loadingReleases ? 'Finding Jira releases...' : 'Building your release timeline and checking for delays...'}</p>
+          )}
           {analysisError && <div role="alert" className="inline-error">{analysisError}</div>}
           {releaseError && (
             <div className="inline-error" role="alert">
@@ -911,14 +1019,13 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
             </div>
           )}
 
-          {loadingAnalysis && (
-            <div className="inline-loading" role="status" aria-live="polite">
-              Loading selected release analysis...
-            </div>
-          )}
 
           {!isDemo && !loadingAnalysis && !loadingReleases && !releaseError && !analysisError && releases.length === 0 &&
-            <p role="status">No releases found in this Jira project.</p>}
+            <section className="empty-release">
+              <h1>Explore your first release</h1>
+              <p>Create a version in this Jira project and assign issues to it, then refresh. Or explore a sample release without changing Jira.</p>
+              <button type="button" onClick={switchMode}>Try the sample</button>
+            </section>}
           {(isDemo || (!loadingAnalysis && !releaseError && Boolean(release.versionId))) && <>
           {page === 'Dashboard' && (
             <Dashboard
@@ -1217,7 +1324,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                           setAnswer('');
                           setRovoSources([]);
                           setRovoError('');
-                          if (isDemo) void askRovo(item);
+                          void askRovo(item);
                         }}
                         type="button"
                       >
@@ -1443,7 +1550,11 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
 
                 <dialog className="publish-check" ref={publishDialog} aria-labelledby="publish-title">
                   <h2 id="publish-title">Publish {releaseLabel}?</h2>
-                  <p>This creates a page in the configured Confluence space. Anyone with access to the page can read this retrospective.</p>
+                  <p>Anyone with access to this Confluence page can read the retrospective.</p>
+                  <label>Confluence space key
+                    <input value={targetSpace} onChange={event => setTargetSpace(event.target.value)}
+                      maxLength={255} placeholder="Use configured space" />
+                  </label>
                   <form method="dialog">
                     <button className="button button-secondary" autoFocus>Cancel</button>
                     <button className="button button-primary" onClick={() => void requestApproval()}>Publish page</button>
@@ -1452,6 +1563,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                 {approvalMessage && (
                   <div className="inline-success" role="status">
                     {approvalMessage}
+                    {publishedUrl && <button type="button" className="text-button" onClick={() => openSource(publishedUrl)}>Open in Confluence</button>}
                   </div>
                 )}
 
@@ -1489,7 +1601,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                 <div className="work-copy">
                   <span className="work-caption">Dashboard preview</span>
                   <h2>{compact ? 'Compact' : 'Standard'} spacing</h2>
-                  <p>{watchEnabled ? 'Watch alerts appear when a wait repeats.' : 'Watch alerts are off for this session.'}</p>
+                  <p>{watchEnabled ? 'Watch alerts appear when a wait repeats.' : 'Watch alerts are off.'}</p>
                 </div>
                 <SceneSuspense>
                   <SettingsScene3D compact={compact} watching={watchEnabled} fallback={null} />
@@ -1500,16 +1612,18 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                   <div className="settings-card-heading">
                     <div>
                       <h3>Dashboard controls</h3>
-                      <p>Changes apply to this session.</p>
+                      <p>{isDemo ? 'Sample changes stay in this session.' : 'Watch mode applies to this project. Compact view applies to this session.'}</p>
                     </div>
                   </div>
 
                   <Toggle
                     label="Watch mode alerts"
-                    detail="Show warnings when a wait pattern repeats."
+                    detail={watchPending ? "Checking Watch settings..." : "Show warnings when a wait pattern repeats."}
                     value={watchEnabled}
-                    onChange={setWatchEnabled}
+                    disabled={watchPending}
+                    onChange={changeWatch}
                   />
+                  {watchMessage && <p role="status">{watchMessage}</p>}
 
                   <div className="settings-divider" />
 
@@ -1929,6 +2043,16 @@ function FlightTrail() {
           })}
         </g>
       ))}
+      {[0, 1].map(layer => (
+        <path
+          key={`comet-${layer}`}
+          className="trail-comet"
+          pathLength={100}
+          d={layer
+            ? 'M0 390 C460 540 570 520 880 286 S1090 300 1200 260'
+            : 'M0 410 C400 520 620 420 865 300 S1100 190 1200 130'}
+        />
+      ))}
     </svg>
   );
 }
@@ -1942,6 +2066,7 @@ function IntelligenceHero({
   onRewind: () => void;
   onExplore: () => void;
 }) {
+  const isDemo = useContext(DemoContext);
   const [preview, setPreview] = useState(false);
   const saving = finding?.daysSavedIfFixed ?? 0;
   const projected = preview && saving > 0;
@@ -1958,14 +2083,45 @@ function IntelligenceHero({
   const end = Math.max(target, actualTime);
   const hasTrack = Number.isFinite(end) && start < target;
   const position = (time: number) => Math.max(0, Math.min(100, 100 * (time - start) / (end - start))) + '%';
+  const heldCount = finding?.heldIssueKeys?.length ?? 0;
+  const signalTitle = refunds
+    ? 'Refund approval unanswered'
+    : humanize(finding?.kind).trim() || 'Waiting point';
   return (
     <section className={projected ? 'cover projected' : 'cover'}>
       <div className="cover-art">
         <FlightTrail />
         <HeroButterfly projected={projected} />
+        {finding && (
+          <div className="hero-hud" aria-live="polite">
+            <span className="hud-eyebrow">
+              <i aria-hidden="true" />
+              {projected
+                ? `Projected · fix day ${Math.floor(finding.day)}`
+                : `Critical wait · day ${Math.floor(finding.day)}`}
+            </span>
+            <strong>
+              {projected ? `${fmtDays(saving)} days recovered` : signalTitle}
+            </strong>
+            <div className="hud-foot">
+              <span>
+                {projected
+                  ? `Ship moves to ${shipDate}`
+                  : heldCount > 0
+                    ? `${plural(heldCount, 'ticket')} held`
+                    : 'Ranked finding'}
+              </span>
+              <b>{projected ? `−${fmtDays(saving)}d` : `+${fmtDays(saving)}d`}</b>
+            </div>
+          </div>
+        )}
       </div>
       <div className="cover-copy">
-        <div className="edition">{release.projectKey} &nbsp;/&nbsp; {releaseName}{isDemo && <span>Demo</span>}</div>
+        <div className="edition">
+          <span className="edition-kicker"><i aria-hidden="true" /> Release intelligence</span>
+          <span className="edition-id">{release.projectKey} / {releaseName}</span>
+          {isDemo && <span className="edition-demo">Demo</span>}
+        </div>
         <h1 aria-live="polite">
           {!Number.isFinite(shipTime) ? 'Release overview' : delay > 0
             ? <>
@@ -1982,6 +2138,10 @@ function IntelligenceHero({
         <div className="cover-actions">
           <button type="button" onClick={onRewind}><i aria-hidden="true" /> Replay release</button>
           <button type="button" onClick={onExplore}>See the cause <span>→</span></button>
+        </div>
+        <div className="cover-proof" aria-label="Built into your Atlassian workspace">
+          <span><i aria-hidden="true" /> Evidence linked to Jira &amp; Confluence</span>
+          <span>Deterministic delay math</span>
         </div>
       </div>
       {saving > 0 && <div className="compare" role="group" aria-label="Compare delivery dates">
@@ -2019,6 +2179,7 @@ function Findings({
   onSelect: (id: string) => void;
   onSource: (url: string) => void;
 }) {
+  const isDemo = useContext(DemoContext);
   const active =
     findings.find((item) => item.waitId === selected) ?? findings[0];
 
@@ -2208,6 +2369,7 @@ function WhatIf({
   onRun: () => void;
   onSource: (url: string) => void;
 }) {
+  const isDemo = useContext(DemoContext);
   const active = selected ?? findings[0];
 
   return (
@@ -2372,7 +2534,9 @@ function Toggle({
   detail,
   value,
   onChange,
+  disabled,
 }: {
+  disabled?: boolean;
   label: string;
   detail: string;
   value: boolean;
@@ -2387,6 +2551,7 @@ function Toggle({
 
       <button
         type="button"
+        disabled={disabled}
         role="switch"
         aria-label={label}
         aria-checked={value}

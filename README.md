@@ -10,7 +10,7 @@ comment and never written down. It then shows how many days earlier the team wou
 that moment had gone differently, and watches live projects so the same pattern is caught early.
 
 Built on Atlassian Forge for **Codegeist 2026** ("Build with Context"), track *Apps for Software
-Teams*, plus the *Best Rovo Agent* bonus.
+Teams*, plus the *Best Agents* bonus.
 
 ## Features
 
@@ -64,16 +64,23 @@ docs/                 architecture, workflow, test plan, Devpost (Humema Israr)
 
 ## Getting started
 
+[Judge walkthrough](docs/judges.md) · [Submission and release checklist](docs/devpost-checklist.md) · [Demo description and model credit](docs/devpost.md)
+
+Use a Forge-compatible Node runtime (tested with 24.22.1) and Chrome for the browser smoke test.
+
 ```bash
-npm install -g @forge/cli
-forge login
-npm install
-npm run typecheck          # shared types compile
-npm run demo:fixture       # build the v2.3 demo history
-npm run demo:check         # sanity check the demo story numbers
-forge deploy && forge install   # once manifest.yml exists
-forge tunnel               # live reload while developing
+npm ci
+npm run typecheck
+npm run lint
+npm test
+npm run demo:check
+node --import tsx src/ai/test/runLabelTest.ts --llm=mock --strict
+npm run build -w static/frontend
+npm run test:browser
+npm run demo -w static/frontend
 ```
+
+The last command starts the offline sample on port 4173. The production build in `static/frontend/build` uses Jira through Forge. **Explore sample release** switches to a read-only example in any project. The browser test substitutes the Forge bridge, queue, data source, storage and Confluence writer locally.
 
 ## Team
 

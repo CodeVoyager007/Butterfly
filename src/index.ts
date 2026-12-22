@@ -8,7 +8,6 @@ import Resolver from '@forge/resolver';
 
 // ===== BEGIN AI (Ayesha) =====================================================
 import {
-  aiCheck as aiCheckImpl,
   createFollowUpTicket as createFollowUpTicketImpl,
   createRetroPage as createRetroPageImpl,
   getLiveRisks as getLiveRisksImpl,
@@ -17,16 +16,12 @@ import {
 } from './ai';
 
 // Rovo actions. Wrapped so Forge's second argument (its own context) is never read as test deps.
-// The KVS-backed source is installed below; if storage has no analysis yet, the fixture fallback
-// inside the AI package still serves the v2.3 demo until an analysis job runs.
 type ActionPayload = Record<string, unknown>;
 export const getReleaseFindings = (payload: ActionPayload) => getReleaseFindingsImpl(payload);
 export const getLiveRisks = (payload: ActionPayload) => getLiveRisksImpl(payload);
 export const createFollowUpTicket = (payload: ActionPayload) => createFollowUpTicketImpl(payload);
 export const createRetroPage = (payload: ActionPayload) => createRetroPageImpl(payload);
 
-// DEV ONLY web trigger: checks Forge LLM on the deployed app. Remove before submission.
-export const aiCheck = (request: Parameters<typeof aiCheckImpl>[0]) => aiCheckImpl(request);
 // ===== END AI ================================================================
 
 // ===== BACKEND (Humema): resolver, analysis consumer, watch trigger ============
@@ -37,6 +32,7 @@ import {
 } from './backend/resolver';
 import { parseJobEvent, runAnalysisJob } from './backend/jobs';
 import { kvsRovoDataSource } from './backend/kvsRovoDataSource';
+import { watchEnabled, watchedProjects } from './backend/storage';
 import { runWatch } from './backend/watch';
 
 const deps = createForgeDeps();
@@ -53,6 +49,8 @@ setRovoDataSource(
 
 const resolverInstance = new Resolver();
 const resolverNames: Array<keyof BackendHandlers> = [
+  'getWatchMode',
+  'setWatchMode',
   'listReleases',
   'startAnalysis',
   'getJobStatus',
@@ -97,8 +95,9 @@ export const watchTrigger = async (event?: unknown): Promise<unknown> => {
     .map((p) => p.trim().toUpperCase())
     .filter(Boolean);
   const results: Array<{ projectKey: string; warnings: number; error?: string }> = [];
-  for (const projectKey of projects) {
+  for (const projectKey of new Set([...projects, ...await watchedProjects()])) {
     try {
+      if (!(await watchEnabled(deps.store, projectKey))) continue;
       const result = await runWatch(projectKey, {
         store: deps.store,
         source: deps.source,

@@ -6,7 +6,7 @@
     "startDate": "2026-11-02T00:00:00Z",
     "plannedEndDate": "2026-11-23T00:00:00Z",
     "actualEndDate": "2026-12-04T09:36:00Z",
-    "daysLate": 11,
+    "daysLate": 11.4,
     "issueKeys": [
       "PAY-1",
       "PAY-2",
@@ -636,7 +636,7 @@
     }
   ],
   "analyzedAt": "2026-12-05T09:36:00Z",
-  "algorithmVersion": 1,
+  "algorithmVersion": 2,
   "_redHerrings": [
     {
       "issueKey": "PAY-28",

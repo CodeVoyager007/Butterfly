@@ -35,7 +35,7 @@ The real butterfly is a small spec question asked early.
 | What | Value |
 | --- | --- |
 | Plan with no waits ends | day 21 (= planned) |
-| Actual end | day 32.4 → **11 days late** |
+| Actual end | day 32.4 → **11.4 days late** |
 | Butterfly Q1 + its chain D1, what-if | **saves 9.4 days** ("about 9") |
 | Q1 alone waited | 6.0 days; D1 rework added 3 more |
 | R11 (review wait, reviewer away) | saves 2 days, rank #2, `confirmed` |
@@ -48,11 +48,9 @@ The real butterfly is a small spec question asked early.
 
 Jira/Confluence timestamps cannot be backdated, so a November history cannot be created for real.
 
-1. **v2.3 replay = demo mode.** Backend `FixtureHistorySource` reads `src/shared/mock/v2.3-timeline.json`;
-   the real pipeline (labels, waits, what-if, explanations) runs on it.
-2. **Real tickets exist too.** `scripts/seed/seed-jira.mjs` creates PAY-1..PAY-28 in a fresh `PAY`
-   project in the same order, so keys match the fixture and every source link opens a real ticket.
-3. **v2.4 live sprint = real data**, seeded with real timestamps on Dec 18/19 for watch mode.
+1. **Explore sample release** loads prepared timeline, findings and answers in the browser. Evidence links rewind to sample events.
+2. **Connected mode** reads Jira. Seeded tickets are optional. A PAY version with the same ID as a sample will still load from Jira.
+3. Backend tests run the fixture through the analysis pipeline with prepared labels. Test the actual model separately on a connected release.
 
 ## 2. Data shape
 The story is defined in code at:
@@ -98,7 +96,7 @@ For frontend development before backend is ready:
 - import mock JSON from `src/shared/mock/` (same shapes as `src/shared/types.ts`).
 
 For the live demo:
-- v2.3 replay always runs in demo mode (fixture), because history cannot be backdated. Seeded PAY tickets make the links real.
+- Use sample mode for historical replay. Use a connected version to open Jira links.
 
 ## 5. Live watch-mode story (v2.4)
 

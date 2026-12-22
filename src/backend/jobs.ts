@@ -159,8 +159,9 @@ async function resolveLabels(
   projectKey: string,
   versionId: string,
   deps: RunAnalysisDeps,
+  force = false,
 ): Promise<CommentLabel[]> {
-  const cached = await getLabels(deps.store, projectKey, versionId);
+  const cached = force ? undefined : await getLabels(deps.store, projectKey, versionId);
   if (cached && cached.length > 0) return cached;
   if (deps.labeler) return deps.labeler(timeline, deps.llm);
   const oracle = expectedFixtureLabels(timeline);
@@ -211,7 +212,7 @@ export async function runAnalysisJob(
       progress: 40,
       message: 'Labelling comments...',
     });
-    const labels = await resolveLabels(timeline, projectKey, versionId, deps);
+    const labels = await resolveLabels(timeline, projectKey, versionId, deps, input.force);
     await saveLabels(deps.store, projectKey, versionId, labels);
     await update({
       state: 'labeling',

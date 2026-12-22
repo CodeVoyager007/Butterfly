@@ -45,4 +45,3 @@ export {
   type RovoDataSource,
 } from './rovo/dataSource';
 export { forgeWriter, type AtlassianWriter } from './rovo/atlassianWriter';
-export { aiCheck } from './devCheck';

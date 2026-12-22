@@ -284,3 +284,24 @@ export async function saveSettings(
 ): Promise<void> {
   await store.set(STORAGE_KEYS.settings(projectKey), settings);
 }
+
+export async function watchEnabled(store: KeyValueStore, project: string) {
+  const enabled = await store.get<boolean>(STORAGE_KEYS.watchEnabled(project));
+  const configured = process.env.BUTTERFLY_WATCH_PROJECTS ?? process.env.BUTTERFLY_PROJECT_KEY ?? 'PAY';
+  return enabled ?? configured.toUpperCase().split(',').map(key => key.trim()).includes(project);
+}
+
+// Store one preference per project so analysis jobs cannot overwrite it.
+export async function watchedProjects(): Promise<string[]> {
+  const { default: kvs, WhereConditions } = await import('@forge/kvs');
+  const prefix = STORAGE_KEYS.watchEnabled('');
+  const projects = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const query = kvs.query().where('key', WhereConditions.beginsWith(prefix)).limit(100);
+    const page = await (cursor ? query.cursor(cursor) : query).getMany<boolean>();
+    for (const item of page.results) if (item.value) projects.add(item.key.slice(prefix.length));
+    cursor = page.nextCursor;
+  } while (cursor);
+  return [...projects];
+}

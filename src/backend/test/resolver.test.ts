@@ -105,7 +105,7 @@ describe('resolver contracts', () => {
         expect(analysis.release.name).toBe('v2.3');
         expect(analysis.findings[0].daysSavedIfFixed).toBe(9.4);
         expect('whatIfs' in analysis).toBe(false);
-        expect(analysis.algorithmVersion).toBe(1);
+        expect(analysis.algorithmVersion).toBe(2);
         const whatIf = await handlers.getWhatIf(
           { releaseId: '10000', waitId: analysis.findings[0].waitId },
           ctx,
@@ -322,7 +322,7 @@ describe('askRovo', () => {
     expect(job.jobId).toBe(parsed.jobId);
 
     const answer = await handlers.askRovo({ question: 'Why did v2.3 slip?' });
-    expect(answer.answer).toContain('v2.3 was 11 days late');
+    expect(answer.answer).toContain('v2.3 was 11.4 days late');
     expect(answer.answer).toContain('day 3');
     expect(answer.answer).toContain('9.4 days');
     expect(answer.answer).toContain('likely');
@@ -352,5 +352,52 @@ describe('askRovo', () => {
     expect(selected.answer).toContain('could not find release v9.9');
     const missing = await handlers.askRovo({ question: 'Why did v9.9 slip?' });
     expect(missing.answer).toContain('could not find release v9.9');
+  });
+});
+
+describe('submission workflows', () => {
+  const context = { extension: { project: { key: 'TEAM' } } };
+
+  it('checks project permissions and ignores a different project in the payload', async () => {
+    const { handlers, store } = setup({ canManageWatch: async key => key === 'TEAM' });
+    expect(await handlers.setWatchMode({ projectKey: 'PAY', enabled: true }, context))
+      .toEqual({ ok: true, data: true });
+    expect(await store.get('watch-enabled:PAY')).toBeUndefined();
+    expect(await handlers.getWatchMode({}, context)).toEqual({ ok: true, data: true });
+    expect(await handlers.setWatchMode({ enabled: false }, context))
+      .toEqual({ ok: true, data: false });
+    expect(await handlers.getWatchMode({}, context)).toEqual({ ok: true, data: false });
+  });
+
+  it('refuses a Watch change without project admin approval', async () => {
+    const { handlers, store } = setup({ canManageWatch: async () => false });
+    expect(await handlers.setWatchMode({ enabled: true }, context))
+      .toMatchObject({ ok: false, error: { code: 'PERMISSION_DENIED' } });
+    expect(await store.get('watch-enabled:TEAM')).toBeUndefined();
+  });
+
+  it('reuses the page receipt on a repeated publish for the same release', async () => {
+    const { handlers, pages } = setup();
+    const draft = { releaseId: '10000', releaseName: 'v2.3', content: '# Retro' };
+    await handlers.requestConfluenceApproval(draft, context);
+    const again = await handlers.requestConfluenceApproval(draft, context);
+    expect(again).toMatchObject({ ok: true, data: { approvalId: '777' } });
+    expect(pages).toHaveLength(1);
+  });
+
+  it('refreshes cached labels when requested', async () => {
+    let runs = 0;
+    const { handlers, deps, pushed } = setup({
+      labeler: async () => {
+        runs++;
+        return [{ eventId: 'discussion', label: 'chat', score: 1 }];
+      },
+    });
+    for (const force of [false, false, true]) {
+      await handlers.startAnalysis({ releaseId: '10000', projectKey: 'PAY', force });
+      const event = parseJobEvent(pushed.shift())!;
+      expect((await runAnalysisJob(event, deps)).state).toBe('done');
+    }
+    expect(runs).toBe(2);
   });
 });

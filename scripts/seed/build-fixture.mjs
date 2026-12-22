@@ -118,7 +118,7 @@ const release = {
   startDate: story.START_DATE,
   plannedEndDate: at(story.PLANNED_END_DAY),
   actualEndDate: actualEnd,
-  daysLate: Math.round(base.endDay - story.PLANNED_END_DAY),
+  daysLate: Math.max(0, Math.round((base.endDay - story.PLANNED_END_DAY) * 10) / 10),
   issueKeys: story.ISSUES.map((i) => i.key),
   confluencePageIds: [story.SPEC_PAGE.id, story.DOCS_PAGE.id],
   columns,
@@ -248,7 +248,7 @@ const analysis = {
   waitingMap: { waits, edges, criticalPath },
   findings,
   analyzedAt: at(base.endDay + 1),
-  algorithmVersion: 1,
+  algorithmVersion: 2,
   // Not part of AnalysisResult: notes for the demo and tests.
   _redHerrings: story.RED_HERRINGS,
 };
