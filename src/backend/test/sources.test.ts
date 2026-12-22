@@ -33,8 +33,10 @@ function fakeClient(overrides: {
   const comments = [
     {
       id: 'pc1',
-      createdAt: '2026-12-02T09:00:00Z',
-      author: { accountId: 'a1', displayName: 'Ali Raza' },
+      version: {
+        createdAt: '2026-12-02T09:00:00Z',
+        author: { accountId: 'a1', displayName: 'Ali Raza' },
+      },
       body: { storage: { value: '<p>Should refunds need approval?</p>' } },
     },
   ];
@@ -123,7 +125,7 @@ function fakeClient(overrides: {
             total: 1,
           };
         }
-        if (path === '/rest/api/3/issue/PAY-1/remotelinks') {
+        if (path === '/rest/api/3/issue/PAY-1/remotelink') {
           return [{ object: { url: `${SITE}/wiki/spaces/PAYDOCS/pages/900/Payments+spec` } }];
         }
       }
@@ -292,6 +294,148 @@ describe('JiraHistorySource', () => {
     };
     const source = new JiraHistorySource({ client });
     await expect(source.getTimeline('PAY', 'v3.0')).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('paginates new Jira search, changelog fallback and Confluence page versions', async () => {
+    const calls: string[] = [];
+    const client: AtlassianClient = {
+      async getSiteUrl() {
+        return SITE;
+      },
+      async request(product, _method, path) {
+        calls.push(`${product} ${path}`);
+        if (product === 'jira') {
+          if (path.startsWith('/rest/api/3/project/PAY/versions')) {
+            return [{ id: '20001', name: 'v4.0', startDate: '2026-12-01', releaseDate: '2026-12-10', released: true }];
+          }
+          if (path === '/rest/api/3/field') return [];
+          if (path.startsWith('/rest/api/3/search/jql')) {
+            if (path.includes('nextPageToken=page2')) {
+              return {
+                issues: [
+                  {
+                    key: 'PAY-2',
+                    fields: {
+                      summary: 'Second',
+                      issuetype: { name: 'Task' },
+                      status: { name: 'In Progress' },
+                      creator: { accountId: 'a1', displayName: 'Ali Raza' },
+                      created: '2026-12-03T09:00:00Z',
+                      updated: '2026-12-03T09:00:00Z',
+                    },
+                  },
+                ],
+              };
+            }
+            return {
+              issues: [
+                {
+                  key: 'PAY-1',
+                  fields: {
+                    summary: 'First',
+                    issuetype: { name: 'Task' },
+                    status: { name: 'Done' },
+                    creator: { accountId: 'a1', displayName: 'Ali Raza' },
+                    created: '2026-12-01T09:00:00Z',
+                    updated: '2026-12-05T09:00:00Z',
+                  },
+                  changelog: {
+                    histories: [
+                      {
+                        id: 'h1',
+                        created: '2026-12-02T09:00:00Z',
+                        author: { accountId: 'a1', displayName: 'Ali Raza' },
+                        items: [{ field: 'status', fromString: 'To Do', toString: 'In Progress' }],
+                      },
+                    ],
+                    total: 2,
+                  },
+                },
+              ],
+              nextPageToken: 'page2',
+            };
+          }
+          if (path.startsWith('/rest/api/3/issue/PAY-1/changelog')) {
+            if (path.includes('startAt=1')) {
+              return {
+                values: [
+                  {
+                    id: 'h2',
+                    created: '2026-12-05T09:00:00Z',
+                    author: { accountId: 'a1', displayName: 'Ali Raza' },
+                    items: [{ field: 'status', fromString: 'In Progress', toString: 'Done' }],
+                  },
+                ],
+                isLast: true,
+              };
+            }
+            return {
+              values: [
+                {
+                  id: 'h1',
+                  created: '2026-12-02T09:00:00Z',
+                  author: { accountId: 'a1', displayName: 'Ali Raza' },
+                  items: [{ field: 'status', fromString: 'To Do', toString: 'In Progress' }],
+                },
+              ],
+              isLast: false,
+            };
+          }
+          if (path.startsWith('/rest/api/3/issue/PAY-2/changelog')) return { values: [], isLast: true };
+          if (path.startsWith('/rest/api/3/issue/PAY-1/comment')) return { comments: [], total: 0 };
+          if (path.startsWith('/rest/api/3/issue/PAY-2/comment')) return { comments: [], total: 0 };
+          if (path === '/rest/api/3/issue/PAY-1/remotelink') {
+            return [{ object: { url: `${SITE}/wiki/pages/viewpage.action?pageId=900` } }];
+          }
+          if (path === '/rest/api/3/issue/PAY-2/remotelink') return [];
+        }
+        if (product === 'confluence') {
+          if (path === '/wiki/api/v2/pages/900') {
+            return {
+              id: '900',
+              title: 'Payments spec',
+              createdAt: '2026-12-01T00:00:00Z',
+              author: { accountId: 'a1', displayName: 'Ali Raza' },
+            };
+          }
+          if (path.startsWith('/wiki/api/v2/pages/900/versions')) {
+            if (path.includes('cursor=next')) {
+              return {
+                results: [
+                  { number: 2, createdAt: '2026-12-02T08:00:00Z', author: { accountId: 'a1', displayName: 'Ali Raza' } },
+                ],
+                _links: {},
+              };
+            }
+            return {
+              results: [
+                { number: 1, createdAt: '2026-12-01T00:00:00Z', author: { accountId: 'a1', displayName: 'Ali Raza' } },
+              ],
+              _links: { next: '/wiki/api/v2/pages/900/versions?limit=100&cursor=next' },
+            };
+          }
+          if (path.includes('/footer-comments') || path.includes('/inline-comments')) {
+            return { results: [], _links: {} };
+          }
+        }
+        throw new Error(`Unexpected request ${product} ${path}`);
+      },
+    };
+    const source = new JiraHistorySource({ client, now: () => new Date('2026-12-20T00:00:00Z') });
+    const timeline = await source.getTimeline('PAY', 'v4.0');
+
+    expect(calls.filter((c) => c.includes('/rest/api/3/search/jql'))).toHaveLength(2);
+    expect(calls.some((c) => c.includes('/rest/api/3/search?'))).toBe(false);
+    expect(calls.some((c) => c.includes('/issue/PAY-1/changelog') && c.includes('startAt=1'))).toBe(true);
+    expect(calls.some((c) => c.includes('/versions') && c.includes('cursor=next'))).toBe(true);
+    expect(timeline.release.issueKeys).toEqual(['PAY-1', 'PAY-2']);
+    expect(timeline.events.filter((e) => e.issueKey === 'PAY-1' && e.type === 'status_change').map((e) => e.id)).toEqual([
+      'status_change:PAY-1:h1',
+      'status_change:PAY-1:h2:2',
+    ]);
+    expect(timeline.events.map((e) => e.id)).toEqual(
+      expect.arrayContaining(['page_created:900:1', 'page_edit:900:2']),
+    );
   });
 });
 

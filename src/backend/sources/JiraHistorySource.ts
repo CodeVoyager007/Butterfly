@@ -245,6 +245,11 @@ interface RawPageComment {
   createdAt?: string;
   authorId?: string;
   author?: RawUser;
+  version?: {
+    createdAt?: string;
+    authorId?: string;
+    author?: RawUser;
+  };
   body?: {
     storage?: { value?: string };
     atlas_doc_format?: { value?: string };
@@ -579,8 +584,8 @@ export class JiraHistorySource implements HistorySource {
         );
         all.push(...got);
         const isLast = body?.isLast === true;
-        const expected = num(body?.total) ?? all.length;
-        if (got.length === 0 || isLast || all.length >= expected) break;
+        const expected = num(body?.total);
+        if (got.length === 0 || isLast || (expected !== undefined && all.length >= expected)) break;
         startAt += got.length;
       }
       const seen = new Set<string>();
@@ -610,7 +615,7 @@ export class JiraHistorySource implements HistorySource {
       const res = await this.client.request(
         'jira',
         'GET',
-        `/rest/api/3/issue/${encodeURIComponent(key)}/remotelinks`,
+        `/rest/api/3/issue/${encodeURIComponent(key)}/remotelink`,
       );
       const list = Array.isArray(res)
         ? res
@@ -759,9 +764,12 @@ export class JiraHistorySource implements HistorySource {
           const c = obj(raw) as RawPageComment | undefined;
           if (!c) continue;
           const id = str(c.id);
-          const time = dateOnlyIso(str(c.createdAt));
+          const time = dateOnlyIso(str(c.createdAt) ?? str(c.version?.createdAt));
           if (!id || !time) continue;
-          const author = await this.personFromRaw(c.author, str(c.authorId));
+          const author = await this.personFromRaw(
+            c.author ?? c.version?.author,
+            str(c.authorId) ?? str(c.version?.authorId),
+          );
           const storage = str(c.body?.storage?.value);
           let text = storage ? htmlToText(storage) : '';
           if (!text && typeof c.body?.atlas_doc_format?.value === 'string') {
