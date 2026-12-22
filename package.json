@@ -23,7 +23,10 @@
   },
   "dependencies": {
     "@forge/api": "^8.6.1",
-    "@forge/llm": "^1.1.2"
+    "@forge/events": "^3.0.13",
+    "@forge/kvs": "^2.1.5",
+    "@forge/llm": "^1.1.2",
+    "@forge/resolver": "^2.0.2"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.21.0",

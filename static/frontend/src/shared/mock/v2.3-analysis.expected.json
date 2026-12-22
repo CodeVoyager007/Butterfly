@@ -1,0 +1,650 @@
+{
+  "release": {
+    "projectKey": "PAY",
+    "versionId": "10023",
+    "name": "v2.3",
+    "startDate": "2026-11-02T00:00:00Z",
+    "plannedEndDate": "2026-11-23T00:00:00Z",
+    "actualEndDate": "2026-12-04T09:36:00Z",
+    "daysLate": 11,
+    "issueKeys": [
+      "PAY-1",
+      "PAY-2",
+      "PAY-3",
+      "PAY-4",
+      "PAY-5",
+      "PAY-6",
+      "PAY-7",
+      "PAY-8",
+      "PAY-9",
+      "PAY-10",
+      "PAY-11",
+      "PAY-12",
+      "PAY-13",
+      "PAY-14",
+      "PAY-15",
+      "PAY-16",
+      "PAY-17",
+      "PAY-18",
+      "PAY-19",
+      "PAY-20",
+      "PAY-21",
+      "PAY-22",
+      "PAY-23",
+      "PAY-24",
+      "PAY-25",
+      "PAY-26",
+      "PAY-27",
+      "PAY-28"
+    ],
+    "confluencePageIds": [
+      "PAGE_REFUNDS_SPEC",
+      "PAGE_API_DOCS"
+    ],
+    "columns": [
+      {
+        "name": "To Do",
+        "statuses": [
+          "To Do"
+        ]
+      },
+      {
+        "name": "In Progress",
+        "statuses": [
+          "In Progress"
+        ]
+      },
+      {
+        "name": "In Review",
+        "statuses": [
+          "In Review"
+        ]
+      },
+      {
+        "name": "Done",
+        "statuses": [
+          "Done"
+        ]
+      }
+    ]
+  },
+  "waitingMap": {
+    "waits": [
+      {
+        "id": "wait:unanswered_question:Q1",
+        "kind": "unanswered_question",
+        "origin": "ai",
+        "startEventId": "page_comment:PAGE_REFUNDS_SPEC:c-spec-q",
+        "endEventId": "comment:PAY-8:c-answer",
+        "startTime": "2026-11-05T09:36:00Z",
+        "endTime": "2026-11-11T09:36:00Z",
+        "startDay": 3.4,
+        "endDay": 9.4,
+        "daysWaited": 6,
+        "heldIssueKeys": [
+          "PAY-7",
+          "PAY-8",
+          "PAY-9",
+          "PAY-10"
+        ],
+        "locationPageId": "PAGE_REFUNDS_SPEC"
+      },
+      {
+        "id": "wait:undocumented_decision:D1",
+        "kind": "undocumented_decision",
+        "origin": "ai",
+        "startEventId": "comment:PAY-8:c-answer",
+        "endEventId": "status_change:PAY-11:6",
+        "startTime": "2026-11-27T09:36:00Z",
+        "endTime": "2026-11-30T09:36:00Z",
+        "startDay": 25.4,
+        "endDay": 28.4,
+        "daysWaited": 3,
+        "heldIssueKeys": [
+          "PAY-11"
+        ],
+        "parentWaitId": "wait:unanswered_question:Q1",
+        "extraDays": 3,
+        "locationIssueKey": "PAY-11"
+      },
+      {
+        "id": "wait:review_wait:R11",
+        "kind": "review_wait",
+        "origin": "data",
+        "startEventId": "status_change:PAY-11:2",
+        "endEventId": "status_change:PAY-11:3",
+        "startTime": "2026-11-25T09:36:00Z",
+        "endTime": "2026-11-27T09:36:00Z",
+        "startDay": 23.4,
+        "endDay": 25.4,
+        "daysWaited": 2,
+        "heldIssueKeys": [
+          "PAY-11"
+        ],
+        "extraDays": 2,
+        "locationIssueKey": "PAY-11"
+      },
+      {
+        "id": "wait:review_wait:R12",
+        "kind": "review_wait",
+        "origin": "data",
+        "startEventId": "status_change:PAY-12:2",
+        "endEventId": "status_change:PAY-12:3",
+        "startTime": "2026-11-11T00:00:00Z",
+        "endTime": "2026-11-14T00:00:00Z",
+        "startDay": 9,
+        "endDay": 12,
+        "daysWaited": 3,
+        "heldIssueKeys": [
+          "PAY-12"
+        ],
+        "extraDays": 3,
+        "locationIssueKey": "PAY-12"
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "type": "wait",
+          "id": "wait:unanswered_question:Q1"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-7"
+        },
+        "days": 6
+      },
+      {
+        "from": {
+          "type": "wait",
+          "id": "wait:unanswered_question:Q1"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-8"
+        },
+        "days": 6
+      },
+      {
+        "from": {
+          "type": "wait",
+          "id": "wait:unanswered_question:Q1"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-9"
+        },
+        "days": 6
+      },
+      {
+        "from": {
+          "type": "wait",
+          "id": "wait:unanswered_question:Q1"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-10"
+        },
+        "days": 6
+      },
+      {
+        "from": {
+          "type": "wait",
+          "id": "wait:undocumented_decision:D1"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-11"
+        },
+        "days": 3
+      },
+      {
+        "from": {
+          "type": "wait",
+          "id": "wait:review_wait:R11"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-11"
+        },
+        "days": 2
+      },
+      {
+        "from": {
+          "type": "wait",
+          "id": "wait:review_wait:R12"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-12"
+        },
+        "days": 3
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-1"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-3"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-2"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-3"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-3"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-4"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-3"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-5"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-3"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-6"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-2"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-7"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-7"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-8"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-7"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-9"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-8"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-10"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-4"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-11"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-8"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-11"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-9"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-11"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-3"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-15"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-3"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-16"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-3"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-18"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-3"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-24"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-4"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-25"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-5"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-25"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-6"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-25"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-10"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-25"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-11"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-25"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-15"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-25"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-16"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-25"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-18"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-25"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-25"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-26"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-27"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-26"
+        },
+        "days": 0
+      },
+      {
+        "from": {
+          "type": "issue",
+          "key": "PAY-28"
+        },
+        "to": {
+          "type": "issue",
+          "key": "PAY-26"
+        },
+        "days": 0
+      }
+    ],
+    "criticalPath": [
+      {
+        "type": "issue",
+        "key": "PAY-26"
+      },
+      {
+        "type": "issue",
+        "key": "PAY-25"
+      },
+      {
+        "type": "issue",
+        "key": "PAY-11"
+      },
+      {
+        "type": "wait",
+        "id": "wait:undocumented_decision:D1"
+      },
+      {
+        "type": "wait",
+        "id": "wait:review_wait:R11"
+      },
+      {
+        "type": "issue",
+        "key": "PAY-8"
+      },
+      {
+        "type": "issue",
+        "key": "PAY-7"
+      },
+      {
+        "type": "wait",
+        "id": "wait:unanswered_question:Q1"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "waitId": "wait:unanswered_question:Q1",
+      "rank": 1,
+      "kind": "unanswered_question",
+      "day": 3,
+      "daysAdded": 9.4,
+      "daysSavedIfFixed": 9.4,
+      "headline": "Day 3: Ali asked on the Payments spec \"Do refunds need manager approval?\" It went unanswered for 6 days. 4 tickets waited on it.",
+      "explanation": "The answer finally came in a Jira comment on PAY-8 and never reached the spec, so the integration ticket was reopened 3 days later to add the approval step.",
+      "confidence": "likely",
+      "heldIssueKeys": [
+        "PAY-7",
+        "PAY-8",
+        "PAY-9",
+        "PAY-10"
+      ],
+      "chainWaitIds": [
+        "wait:undocumented_decision:D1"
+      ],
+      "sourceLinks": [
+        {
+          "kind": "page_comment",
+          "label": "Ali's question on \"Payments spec: Refunds\"",
+          "url": "{{SITE}}/wiki/pages/viewpage.action?pageId=PAGE_REFUNDS_SPEC&focusedCommentId=c-spec-q"
+        },
+        {
+          "kind": "comment",
+          "label": "Zara's answer on PAY-8 (6 days later)",
+          "url": "{{SITE}}/browse/PAY-8?focusedCommentId=c-answer"
+        },
+        {
+          "kind": "comment",
+          "label": "PAY-11 reopened for missing approval",
+          "url": "{{SITE}}/browse/PAY-11?focusedCommentId=c-16"
+        }
+      ]
+    },
+    {
+      "waitId": "wait:review_wait:R11",
+      "rank": 2,
+      "kind": "review_wait",
+      "day": 23,
+      "daysAdded": 2,
+      "daysSavedIfFixed": 2,
+      "headline": "Day 23: PAY-11 waited 2 extra days for review while the only reviewer was away.",
+      "explanation": "Nobody else picked up the review. A second reviewer would have saved 2 days.",
+      "confidence": "confirmed",
+      "heldIssueKeys": [
+        "PAY-11"
+      ],
+      "sourceLinks": [
+        {
+          "kind": "comment",
+          "label": "Omar: \"I'm out until Wednesday\"",
+          "url": "{{SITE}}/browse/PAY-11?focusedCommentId=c-15"
+        }
+      ]
+    },
+    {
+      "waitId": "wait:review_wait:R12",
+      "rank": 3,
+      "kind": "review_wait",
+      "day": 9,
+      "daysAdded": 0,
+      "daysSavedIfFixed": 0,
+      "headline": "PAY-12 sat in review for 4 days, but it was not on the critical path.",
+      "explanation": "Long wait, zero impact on the release date.",
+      "confidence": "confirmed",
+      "heldIssueKeys": [
+        "PAY-12"
+      ],
+      "redHerring": true,
+      "sourceLinks": [
+        {
+          "kind": "issue",
+          "label": "PAY-12",
+          "url": "{{SITE}}/browse/PAY-12"
+        }
+      ]
+    }
+  ],
+  "analyzedAt": "2026-12-05T09:36:00Z",
+  "algorithmVersion": 1,
+  "_redHerrings": [
+    {
+      "issueKey": "PAY-28",
+      "why": "Loud P1 bug with 9 comments, but fixed in a day in parallel with QA."
+    },
+    {
+      "issueKey": "PAY-25",
+      "why": "QA took exactly its planned 3 days. It only started late."
+    }
+  ]
+}

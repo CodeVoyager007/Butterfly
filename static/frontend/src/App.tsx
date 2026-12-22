@@ -1,8 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import timelineFixture from '../../../src/shared/mock/v2.3-timeline.json';
-import analysisFixture from '../../../src/shared/mock/v2.3-analysis.expected.json';
-import warningsFixture from '../../../src/shared/mock/warnings.mock.json';
+import timelineFixture from './shared/mock/v2.3-timeline.json';
+import analysisFixture from './shared/mock/v2.3-analysis.expected.json';
+import warningsFixture from './shared/mock/warnings.mock.json';
+import { LiveTimeline } from './timeline/LiveTimeline';
+import { FallbackText, SceneSuspense, SilentSceneSuspense } from './three/SceneSuspense';
+import { buildHeroCards, networkKeysFor } from './timeline/heroCards';
+import { DashboardField } from './three/DashboardField';
+import { setDashboardHover } from './three/dashboardScene';
+import HeroButterfly from './three/scenes/HeroButterfly';
+import MiniTimeline3D from './three/scenes/MiniTimeline3D';
+import {
+  BoardScene3D,
+  DashboardScene3D,
+  FindingsScene3D,
+  TimelineHero3D,
+  RovoOrb3D,
+  SettingsScene3D,
+  WatchScene3D,
+  WhatIfScene3D,
+} from './three';
 
 import type {
   AnalysisResult,
@@ -10,7 +27,7 @@ import type {
   IssueSnapshot,
   Timeline,
   WatchWarning,
-} from '../../../src/shared/types';
+} from './shared/types';
 
 type Page =
   | 'Dashboard'
@@ -32,7 +49,7 @@ type RovoResponse = {
 };
 
 type ReleaseOption = {
-  id: string;
+  versionId: string;
   projectKey: string;
   name: string;
   status?: string;
@@ -58,6 +75,11 @@ type ApprovalResult = {
 
 type ResolverResponse<T> =
   | T
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      error: { code?: string; message?: string } | string;
+    }
   | {
       success?: boolean;
       data?: T;
@@ -83,9 +105,29 @@ type WaitView = {
   locationPageId?: string;
 };
 
-const timeline = timelineFixture as Timeline;
-const initialAnalysis = analysisFixture as AnalysisResult;
-const initialWarnings = warningsFixture as WatchWarning[];
+// Demo mode: dev server par ya VITE_DEMO_DATA=true hone par hi mock data.
+// Production build mein fake numbers nahi dikhenge.
+const isDemo = import.meta.env.DEV || import.meta.env.VITE_DEMO_DATA === 'true';
+
+const EMPTY_TIMELINE = { events: [], initialIssues: [] } as unknown as Timeline;
+
+const EMPTY_ANALYSIS = {
+  algorithmVersion: '—',
+  release: {
+    projectKey: '—',
+    name: 'No release loaded',
+    daysLate: 0,
+    startDate: null,
+    plannedEndDate: null,
+    actualEndDate: null,
+  },
+  findings: [],
+  waitingMap: { waits: [], edges: [], criticalPath: [] },
+} as unknown as AnalysisResult;
+
+const timeline = (isDemo ? timelineFixture : EMPTY_TIMELINE) as Timeline;
+const initialAnalysis = (isDemo ? analysisFixture : EMPTY_ANALYSIS) as AnalysisResult;
+const initialWarnings = (isDemo ? warningsFixture : []) as WatchWarning[];
 
 const nav: { label: Page; group: string }[] = [
   { label: 'Dashboard', group: 'WORKSPACE' },
@@ -174,6 +216,16 @@ async function callResolver<T>(
 
   if (response == null) {
     throw new Error(`${resolverName} returned an empty response.`);
+  }
+
+  if (typeof response === 'object' && 'ok' in response) {
+    if (response.ok === true) return response.data as T;
+    const failure = response.error;
+    throw new Error(
+      typeof failure === 'string'
+        ? failure
+        : failure?.message || 'Resolver request failed.',
+    );
   }
 
   if (typeof response === 'object') {
@@ -293,9 +345,9 @@ function App() {
 
       if (result.length > 0) {
         setSelectedRelease((current) =>
-          current && result.some((item) => item.id === current)
+          current && result.some((item) => item.versionId === current)
             ? current
-            : result[0].id,
+            : result[0].versionId,
         );
       }
     } catch (error) {
@@ -635,10 +687,10 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
         </div>
 
         <div className="workspace-switch">
-          <div className="workspace-avatar">P</div>
+          <div className="workspace-avatar">{release.projectKey.slice(0, 1)}</div>
           <div>
-            <strong>Payments team</strong>
-            <span>PAY · Jira workspace</span>
+            <strong>{release.projectKey} project</strong>
+            <span>Jira project</span>
           </div>
           <span className="chevron" />
         </div>
@@ -670,14 +722,18 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
         <div className="sidebar-bottom">
           <div className="connection">
             <span className="pulse" />
-            Connected to Jira
+            {releaseError
+              ? 'Jira connection issue'
+              : releases.length > 0
+                ? 'Connected to Jira'
+                : 'Connecting to Jira…'}
           </div>
 
           <div className="profile">
-            <div className="profile-avatar">S</div>
+            <div className="profile-avatar">B</div>
             <div>
-              <strong>Sadaqat</strong>
-              <span>Frontend lead</span>
+              <strong>Butterfly</strong>
+              <span>Release analysis</span>
             </div>
             <span className="more" />
           </div>
@@ -694,7 +750,12 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
 
           <div className="top-actions">
             <span className="sync">
-              <i /> Synced just now
+              <i />{' '}
+              {analysisError
+                ? 'Analysis failed'
+                : loadingAnalysis
+                  ? 'Syncing…'
+                  : 'Analysis loaded'}
             </span>
 
           <button className="icon-button" aria-label="Notifications" type="button">
@@ -702,7 +763,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
           <i className="notification-dot" />
           </button>
 
-            <div className="top-avatar">S</div>
+            <div className="top-avatar">B</div>
           </div>
         </header>
 
@@ -722,6 +783,8 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
               <p>{pageDescription(page)}</p>
             </div>
 
+            
+            
             <div className="heading-actions">
               <button
                 className="button button-secondary"
@@ -740,6 +803,8 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
               </button>
             </div>
           </div>
+
+          
 
           <div className="release-picker-bar">
             <div>
@@ -762,7 +827,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
               )}
 
               {releases.map((item) => (
-                <option key={item.id} value={item.id}>
+                <option key={item.versionId} value={item.versionId}>
                   {item.projectKey} · {item.name}
                 </option>
               ))}
@@ -792,6 +857,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
 
           <div style={{ display: page === 'Dashboard' ? 'block' : 'none' }}>
             <Dashboard
+              fieldActive={page === 'Dashboard'}
               analysis={analysis}
               release={release}
               finding={finding}
@@ -825,6 +891,34 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
 
                 <span className="pill pill-neutral">{releaseLabel}</span>
               </div>
+
+              <SceneSuspense>
+                <TimelineHero3D
+                  timeline={timeline}
+                  analysis={analysis}
+                  maxDay={maxDay}
+                  cards={buildHeroCards(timeline, analysis)}
+                  fallback={
+                    <div className="timeline-hero-fallback">
+                      {buildHeroCards(timeline, analysis).map((card) => (
+                        <FallbackText key={card.id}>{card.label}: {card.title} (Day {card.day})</FallbackText>
+                      ))}
+                    </div>
+                  }
+                />
+              </SceneSuspense>
+
+              <LiveTimeline
+  timeline={timeline}
+  analysis={analysis}
+  day={day}
+  maxDay={maxDay}
+ sourceLabel={isDemo ? 'Demo data' : 'Live data'}
+  onSelectDay={(next) => {
+    setIsPlaying(false);
+    setDay(next);
+  }}
+/>
 
               <div className="timeline-toolbar">
                 <span>
@@ -959,6 +1053,17 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                 </span>
               </div>
 
+              <SceneSuspense>
+                <BoardScene3D
+                  columns={grouped.map((column) => ({
+                    name: column.status,
+                    count: column.issues.length,
+                  }))}
+                  day={day}
+                  fallback={<FallbackText>Board columns are listed below.</FallbackText>}
+                />
+              </SceneSuspense>
+
               <div className="board-grid">
                 {grouped.map((column) => (
                   <div className="board-column" key={column.status}>
@@ -1013,6 +1118,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
           {page === 'What If' && (
             <WhatIf
               releaseLabel={releaseLabel}
+              daysLate={analysis.release.daysLate}
               findings={analysis.findings}
               selected={finding}
               finding={finding}
@@ -1030,7 +1136,15 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
               <div className="rovo-layout">
                 <div className="panel rovo-chat">
                   <div className="rovo-hero">
-                    <div className="rovo-orb">b</div>
+                    <div className="rovo-orb-scene">
+                      <SceneSuspense>
+                        <RovoOrb3D
+                          busy={busy}
+                          sourceCount={rovoSources.length}
+                          fallback={<div className="rovo-orb">b</div>}
+                        />
+                      </SceneSuspense>
+                    </div>
 
                     <div>
                       <span className="eyebrow">BUTTERFLY INTELLIGENCE</span>
@@ -1067,15 +1181,11 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
 
                   <div className="answer-area" aria-live="polite">
                     {busy ? (
-                    <div className="empty-answer">
-                      <strong>Your release assistant is ready.</strong>
-                      <p>Ask about blockers, delays and dependencies in your release history.</p>
-                      <ul className="rovo-hints">
-                      <li>Which wait held the most tickets?</li>
-                      <li>Which review sat idle the longest?</li>
-                      <li>Was any decision made only in a comment?</li>
-                  </ul>
-              </div>
+                      <div className="empty-answer is-loading" role="status">
+                        <span className="loading-dot" aria-hidden="true" />
+                        <strong>Rovo is reading this release…</strong>
+                        <p>Answers come from the release history and its findings.</p>
+                      </div>
                     ) : rovoError ? (
                       <div className="empty-answer">
                         <div className="empty-answer-icon" />
@@ -1348,6 +1458,11 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
           {page === 'Settings & Help' && (
             <section className="settings-page">
               <div className="settings-hero panel">
+                <div className="settings-hero-scene">
+                  <SceneSuspense>
+                    <SettingsScene3D fallback={null} />
+                  </SceneSuspense>
+                </div>
                 <div className="settings-hero-content">
                   <span className="eyebrow">WORKSPACE CONFIGURATION</span>
 
@@ -1505,6 +1620,7 @@ function pageDescription(page: Page) {
 // Dashboard page: intelligence hero, root cause, waiting map,
 // rewind preview, what-if preview and live watch panel.
 function Dashboard({
+  fieldActive,
   daysPotential,
   analysis,
   release,
@@ -1540,6 +1656,7 @@ function Dashboard({
   onNavigate: (page: Page) => void;
   onFindingSelect: (id: string) => void;
   onDismissWarning: (warning: WarningRecord) => void;
+  fieldActive: boolean;
 }) {
   const findings = analysis.findings ?? [];
   const events = timeline.events ?? [];
@@ -1549,8 +1666,23 @@ function Dashboard({
     ...events.map((event) => (Number.isFinite(event.day) ? event.day : 0)),
   );
 
+    const fellT = timeline.fellBehindOnDay
+    ? Math.min(1, timeline.fellBehindOnDay / maxDay)
+    : 0.6;
+  const miniMarkers = [
+    { t: 0, color: '#ffd166' },
+    { t: fellT, color: '#ff5fa2' },
+    { t: 1, color: '#5ec8ff' },
+  ];
+
   return (
     <>
+      {fieldActive && (
+        <DashboardField
+          focusId={finding ? `wait:${finding.waitId}` : null}
+          links={finding ? networkKeysFor(analysis, finding.waitId) : []}
+        />
+      )}
       <IntelligenceHero
         releaseName={releaseName}
         onExplore={() => onNavigate('Find the Butterfly')}
@@ -1576,7 +1708,7 @@ function Dashboard({
       )}
 
       <div className="dashboard-grid">
-        <div className="panel butterfly-panel">
+        <div className="panel butterfly-panel" data-track="finding">
           <div className="section-title">
             <div>
               <span className="eyebrow">THE BIGGEST CONTRIBUTOR</span>
@@ -1614,6 +1746,17 @@ function Dashboard({
             <div className="replay-empty">No root cause is available yet.</div>
           )}
 
+          {analysis.findings.length > 0 && (
+            <SceneSuspense>
+              <DashboardScene3D
+                findings={analysis.findings}
+                selectedId={finding?.waitId}
+                onSelect={onFindingSelect}
+                fallback={<FallbackText>Ranked findings are listed in Find the Butterfly.</FallbackText>}
+              />
+            </SceneSuspense>
+          )}
+
           <div className="panel-footer">
             <button
               className="text-button"
@@ -1637,7 +1780,12 @@ function Dashboard({
           onFindingSelect={onFindingSelect}
         />
 
-        <div className="panel rewind-preview">
+        <div
+          className="panel rewind-preview"
+          data-track="card:rewind"
+          onPointerEnter={() => setDashboardHover('card:rewind')}
+          onPointerLeave={() => setDashboardHover(null)}
+        >
           <div className="section-title">
             <div>
               <span className="eyebrow">RELEASE HISTORY</span>
@@ -1656,13 +1804,10 @@ function Dashboard({
 </button>
           </div>
 
-          <div className="mini-timeline">
-            <div className="mini-track">
-              <span className="mini-progress" />
-              <i className="mini-marker marker-purple" />
-              <i className="mini-marker marker-red" />
-              <i className="mini-marker marker-end" />
-            </div>
+                    <div className="mini-timeline">
+            <SceneSuspense>
+              <MiniTimeline3D markers={miniMarkers} />
+            </SceneSuspense>
 
             <div className="mini-dates">
               <span>{formatShortDate(release.startDate)}</span>
@@ -1670,7 +1815,6 @@ function Dashboard({
               <span>{formatShortDate(release.actualEndDate)}</span>
             </div>
           </div>
-
           <button
             className="text-button"
             onClick={() => onNavigate('Rewind')}
@@ -1680,31 +1824,19 @@ function Dashboard({
           </button>
         </div>
 
-        <div className="panel whatif-preview">
-          <div className="section-title">
-            <div>
-              <span className="eyebrow">COUNTERFACTUAL ANALYSIS</span>
-              <h2>What if we answered sooner?</h2>
-            </div>
-          </div>
+               <WhatIfPreview
+          daysPotential={daysPotential}
+          startDate={release.startDate}
+          shippedDate={release.actualEndDate}
+          onNavigate={onNavigate}
+        />
 
-          <div className="whatif-number">
-            {fmtDays(daysPotential)}
-            <small> days potential</small>
-          </div>
-
-          <p>Explore a live scenario using the connected What-if resolver.</p>
-
-          <button
-            className="text-button"
-            onClick={() => onNavigate('What If')}
-            type="button"
-          >
-            Explore scenario
-          </button>
-        </div>
-
-        <div className="panel watch-preview">
+        <div
+          className="panel watch-preview"
+          data-track="card:watch"
+          onPointerEnter={() => setDashboardHover('card:watch')}
+          onPointerLeave={() => setDashboardHover(null)}
+        >
           <div className="section-title">
             <div>
               <span className="eyebrow">NEVER AGAIN</span>
@@ -1721,6 +1853,19 @@ function Dashboard({
                     : 'WATCHING'}
             </span>
           </div>
+
+          {watchEnabled && warnings.length > 0 && (
+            <SceneSuspense>
+              <WatchScene3D
+                warnings={warnings.map((item) => ({
+                  id: item.id,
+                  issueKey: item.issueKey,
+                  daysWaiting: item.daysWaiting,
+                }))}
+                fallback={<FallbackText>Open warnings are listed below.</FallbackText>}
+              />
+            </SceneSuspense>
+          )}
 
           <div className="watch-alert">
             <span className="alert-icon" />
@@ -1840,7 +1985,7 @@ function WaitingMapView({
   );
 
   return (
-    <section className="panel waiting-map-panel">
+       <section className="panel waiting-map-panel" data-track="map">
       <div className="section-title">
         <div>
           <span className="eyebrow">DEPENDENCY INTELLIGENCE</span>
@@ -1887,6 +2032,7 @@ function WaitingMapView({
             <button
               type="button"
               key={wait.id}
+              data-track={`wait:${wait.id}`}
               className={`waiting-map-row ${critical ? 'critical' : ''}`}
               onClick={() => {
                 if (relatedFinding) onFindingSelect(wait.id);
@@ -1907,6 +2053,7 @@ function WaitingMapView({
                 {downstream.map((key, index) => (
                   <span
                     key={`${key}-${index}`}
+                    data-track={`issue:${key}`}
                     className={
                       criticalIssueKeys.has(key) ? 'critical-ticket' : ''
                     }
@@ -1994,20 +2141,10 @@ function IntelligenceHero({
         </button>
       </div>
 
-      <div className="intel-visual" aria-hidden="true">
-        <div className="butterfly-glow" />
-        <img
-          src="/butterfly_flowers_animated.gif"
-          alt=""
-          className="real-butterfly"
-          width={512}
-          height={341}
-          loading="eager"
-          decoding="async"
-          draggable={false}
-        />
+            <div className="intel-visual" data-track="hero" aria-hidden="true">
+        <div className="real-butterfly" />
+        <HeroButterfly />
       </div>
-
       <div className="intel-footer">
         <span>
           <i /> FIND THE ROOT CAUSE
@@ -2036,6 +2173,16 @@ function Findings({
     findings.find((item) => item.waitId === selected) ?? findings[0];
 
   return (
+    <>
+      <SceneSuspense>
+        <FindingsScene3D
+          findings={findings}
+          selectedId={active?.waitId ?? ''}
+          onSelect={onSelect}
+          fallback={null}
+        />
+      </SceneSuspense>
+
     <div className="findings-layout">
       <div className="panel findings-list">
         <div className="section-title">
@@ -2202,11 +2349,13 @@ function Findings({
         </div>
       )}
     </div>
+    </>
   );
 }
 
 function WhatIf({
   releaseLabel,
+  daysLate,
   findings,
   selected,
   finding,
@@ -2218,6 +2367,7 @@ function WhatIf({
   onRun,
 }: {
   releaseLabel: string;
+  daysLate: number;
   findings: Finding[];
   selected?: Finding;
   finding?: Finding;
@@ -2237,6 +2387,14 @@ function WhatIf({
 
   return (
     <div className="whatif-page">
+      <SceneSuspense>
+        <WhatIfScene3D
+          daysLate={daysLate}
+          daysSaved={result?.daysSaved ?? null}
+          fallback={<FallbackText>Days late are shown in the scenario panel.</FallbackText>}
+        />
+      </SceneSuspense>
+
       <div className="whatif-layout">
         <section className="panel scenario-panel">
           <div className="scenario-topline">
@@ -2455,7 +2613,101 @@ function Toggle({
         <span />
       </button>
     </div>
+
+);
+}
+
+function WhatIfPreview({
+  daysPotential,
+  startDate,
+  shippedDate,
+  onNavigate,
+}: {
+  daysPotential?: number;
+  startDate?: string | null;
+  shippedDate?: string | null;
+  onNavigate: (page: Page) => void;
+}) {
+  const start = startDate ? new Date(startDate).getTime() : NaN;
+  const end = shippedDate ? new Date(shippedDate).getTime() : NaN;
+  const totalDays =
+    Number.isFinite(start) && Number.isFinite(end) && end > start
+      ? (end - start) / 86400000
+      : 0;
+  const saved =
+    typeof daysPotential === 'number' && Number.isFinite(daysPotential)
+      ? daysPotential
+      : 0;
+  const projectedPct =
+    totalDays > 0
+      ? Math.max(0, Math.min(100, ((totalDays - saved) / totalDays) * 100))
+      : 100;
+  const projectedDate =
+    Number.isFinite(end) && saved > 0
+      ? new Date(end - saved * 86400000).toISOString()
+      : undefined;
+
+  return (
+    <div
+      className="panel whatif-preview"
+      data-track="card:whatif"
+      onPointerEnter={() => setDashboardHover('card:whatif')}
+      onPointerLeave={() => setDashboardHover(null)}
+    >
+      <div className="whatif-eyebrow">COUNTERFACTUAL ANALYSIS</div>
+      <h2 className="whatif-title">What if we answered sooner?</h2>
+
+      <div className="whatif-stat">
+        <b>{fmtDays(daysPotential)}</b>
+        <span>days potential</span>
+        {saved > 0 && <span className="whatif-delta">−{saved.toFixed(1)} days</span>}
+      </div>
+
+      <div className="whatif-compare">
+        <div className="whatif-row">
+          <div className="whatif-row-head">
+            <span>Actual ship date</span>
+            <strong>{formatShortDate(shippedDate)}</strong>
+          </div>
+          <div className="whatif-bar">
+            <div className="whatif-fill actual" />
+          </div>
+        </div>
+
+        <div className="whatif-row">
+          <div className="whatif-row-head">
+            <span>Projected with wait removed</span>
+            <strong>{formatShortDate(projectedDate)}</strong>
+          </div>
+          <div className="whatif-bar">
+            <div className="whatif-fill projected" style={{ width: `${projectedPct}%` }} />
+            <div className="whatif-gap" style={{ left: `${projectedPct}%` }} />
+          </div>
+        </div>
+
+        <div className="whatif-scale">
+          <span>{formatShortDate(startDate)}</span>
+          <span>{formatShortDate(shippedDate)}</span>
+        </div>
+      </div>
+
+      <p className="whatif-text">
+        Explore a live scenario using the connected What-if resolver.
+      </p>
+
+      <div className="whatif-footer">
+        <button
+          className="whatif-link"
+          onClick={() => onNavigate('What If')}
+          type="button"
+        >
+          Explore scenario →
+        </button>
+      </div>
+    </div>
   );
 }
 
 export default App;
+
+
