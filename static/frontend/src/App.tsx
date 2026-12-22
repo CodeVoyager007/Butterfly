@@ -4,20 +4,14 @@ import timelineFixture from './shared/mock/v2.3-timeline.json';
 import analysisFixture from './shared/mock/v2.3-analysis.expected.json';
 import warningsFixture from './shared/mock/warnings.mock.json';
 import { LiveTimeline } from './timeline/LiveTimeline';
-import { FallbackText, SceneSuspense, SilentSceneSuspense } from './three/SceneSuspense';
+import { FallbackText, SceneSuspense } from './three/SceneSuspense';
 import { ReviewStack } from './ReviewStack';
-import { networkKeysFor } from './timeline/heroCards';
-import { DashboardField } from './three/DashboardField';
-import { setDashboardHover } from './three/dashboardScene';
 import HeroButterfly from './three/scenes/HeroButterfly';
-import MiniTimeline3D from './three/scenes/MiniTimeline3D';
 import {
   BoardScene3D,
-  DashboardScene3D,
   FindingsScene3D,
   RovoOrb3D,
   SettingsScene3D,
-  WatchScene3D,
   WhatIfScene3D,
 } from './three';
 
@@ -134,15 +128,16 @@ const initialAnalysis = (isDemo ? {
 } : EMPTY_ANALYSIS) as AnalysisResult;
 const initialWarnings = (isDemo ? warningsFixture : []) as WatchWarning[];
 
-const nav: { label: Page; group: string }[] = [
-  { label: 'Dashboard', group: 'WORKSPACE' },
-  { label: 'Rewind', group: 'WORKSPACE' },
-  { label: 'Find the Butterfly', group: 'INTELLIGENCE' },
-  { label: 'What If', group: 'INTELLIGENCE' },
-  { label: 'Rovo Agent', group: 'INTELLIGENCE' },
-  { label: 'Retro', group: 'WORKSPACE' },
-  { label: 'Settings & Help', group: 'PREFERENCES' },
-];
+const nav: Page[] = ['Dashboard', 'Rewind', 'Find the Butterfly', 'What If', 'Retro'];
+const titles: Record<Page, string> = {
+  Dashboard: 'Overview',
+  Rewind: 'Replay',
+  'Find the Butterfly': 'Findings',
+  'What If': 'What if',
+  Retro: 'Retro',
+  'Rovo Agent': 'Ask Rovo',
+  'Settings & Help': 'Settings',
+};
 
 function formatShortDate(value?: string | null) {
   if (!value) return '—';
@@ -314,6 +309,7 @@ function App() {
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [watchError, setWatchError] = useState('');
 
+  const publishDialog = useRef<HTMLDialogElement>(null);
   const [approvalLoading, setApprovalLoading] = useState(false);
   const [approvalMessage, setApprovalMessage] = useState('');
   const [approvalError, setApprovalError] = useState('');
@@ -345,11 +341,6 @@ function App() {
   const finding =
     analysis.findings.find((item) => item.waitId === selectedFinding) ??
     analysis.findings[0];
-
-  const daysPotential =
-    whatIfResult && Number.isFinite(whatIfResult.daysSaved)
-      ? whatIfResult.daysSaved
-      : finding?.daysSavedIfFixed;
 
   const maxDay = Math.max(
     1,
@@ -611,15 +602,10 @@ function App() {
     }
 
     const resolved = url.replace('{{SITE}}', '');
-
-    if (/^https?:\/\//i.test(resolved)) {
-      window.open(resolved, '_blank', 'noopener,noreferrer');
-      return;
-    }
-
-    void callResolver('openSourceLink', { url: resolved }).catch(() => {
-      window.alert('This source link requires the Butterfly Forge app.');
-    });
+    if (!/^(https?:\/\/|\/(?![\/\\]))/i.test(resolved)) return;
+    void import('@forge/bridge')
+      .then(({ router }) => router.open(resolved))
+      .catch(() => window.alert('Could not open this source in Jira.'));
   };
 
   const prompts = [
@@ -767,6 +753,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
 `;
 
   const requestApproval = async () => {
+    if (isDemo || approvalLoading || approvalMessage) return;
     setApprovalLoading(true);
     setApprovalMessage('');
     setApprovalError('');
@@ -782,21 +769,25 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
         },
       );
 
-      const base =
-        result.message ||
-        `Approval request submitted${result.approvalId ? ` (${result.approvalId})` : ''}.`;
+      const base = result.message || 'Retrospective published.';
 
       setApprovalMessage(result.pageUrl ? `${base} ${result.pageUrl}` : base);
     } catch (error) {
       setApprovalError(
         error instanceof Error
           ? error.message
-          : 'Unable to submit Confluence approval.',
+          : 'Could not publish the retrospective.',
       );
     } finally {
       setApprovalLoading(false);
     }
   };
+
+  useEffect(() => {
+    setApprovalMessage('');
+    setApprovalError('');
+    publishDialog.current?.close();
+  }, [release.versionId]);
 
   const copyRetro = async () => {
     try {
@@ -829,103 +820,35 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
 
   return (
     <div className={`app-shell ${page === 'Dashboard' ? 'overview' : ''} ${compact ? 'compact' : ''}`}>
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="wing-mark" aria-hidden="true"><i /><i /></div>
-          <div>
-            <strong>Butterfly</strong>
-            <span>RELEASE INTELLIGENCE</span>
+      <header className="mast">
+        <div className="mast-inner">
+          <button className="wordmark" onClick={() => setPage('Dashboard')} type="button">
+            <span className="wing-mark" aria-hidden="true"><i /><i /></span>
+            Butterfly
+          </button>
+          <nav aria-label="Release">
+            {nav.map(item => (
+              <button key={item} type="button" aria-current={page === item ? 'page' : undefined}
+                onClick={() => setPage(item)}>{titles[item]}</button>
+            ))}
+          </nav>
+          <div className="utilities">
+            <button type="button" className="ask" aria-current={page === 'Rovo Agent' ? 'page' : undefined}
+              onClick={() => setPage('Rovo Agent')}>Ask Rovo</button>
+            <button type="button" className="tune" aria-label="Settings & Help" title="Settings & Help"
+              aria-current={page === 'Settings & Help' ? 'page' : undefined}
+              onClick={() => setPage('Settings & Help')}><i /><i /></button>
           </div>
         </div>
-
-        <div className="workspace-switch">
-          <div className="workspace-avatar">{release.projectKey.slice(0, 1)}</div>
-          <div>
-            <strong>{release.projectKey} project</strong>
-            <span>Jira project</span>
-          </div>
-          <span className="chevron" />
-        </div>
-
-        {['WORKSPACE', 'INTELLIGENCE', 'PREFERENCES'].map((group) => (
-          <div className="nav-group" key={group}>
-            <div className="nav-label">{group}</div>
-
-            {nav
-              .filter((item) => item.group === group)
-              .map((item) => (
-                <button
-                  key={item.label}
-                  className={`nav-item ${page === item.label ? 'active' : ''}`}
-                  onClick={() => setPage(item.label)}
-                  aria-current={page === item.label ? 'page' : undefined}
-                  type="button"
-                >
-                  <span>{item.label}</span>
-
-                  {item.label === 'Find the Butterfly' && (
-                    <i className="nav-dot" />
-                  )}
-                </button>
-              ))}
-          </div>
-        ))}
-
-        <div className="sidebar-bottom">
-          <div className="connection">
-            <span className="pulse" />
-            {isDemo ? 'Demo workspace' : releaseError
-              ? 'Jira connection issue'
-              : releases.length > 0
-                ? 'Connected to Jira'
-                : 'Connecting to Jira…'}
-          </div>
-
-          <div className="profile">
-            <div className="profile-avatar">B</div>
-            <div>
-              <strong>Butterfly</strong>
-              <span>Release analysis</span>
-            </div>
-
-          </div>
-        </div>
-      </aside>
-
+      </header>
       <main className="main-area">
-        <header className="topbar">
-          <div className="breadcrumbs">
-            <span>{release.projectKey}</span>
-            <b>/</b>
-            <strong>{page}</strong>
-          </div>
-
-          <div className="top-actions">
-            <span className="sync">
-              <i />{' '}
-              {analysisError
-                ? 'Analysis failed'
-                : loadingAnalysis
-                  ? 'Syncing…'
-                  : 'Analysis loaded'}
-            </span>
-
-            <button className="top-avatar" aria-label="Workspace settings" onClick={() => setPage('Settings & Help')}>B</button>
-          </div>
-        </header>
-
         <div className="page-content">
-          {page !== 'Dashboard' && <div className="page-heading">
-            <div>
-
-
-              <h1>{page}</h1>
-
-              <p>{pageDescription(page)}</p>
+          {page !== 'Dashboard' && (
+            <div className="page-heading">
+              <h1>{titles[page]}</h1>
+              <span>{isDemo ? 'Demo · ' : ''}{releaseLabel}</span>
             </div>
-
-            <span className="work-caption">{isDemo ? 'Demo · ' : ''}{releaseLabel}</span>
-          </div>}
+          )}
 
           {!isDemo && <div className="release-picker-bar">
             <div>
@@ -980,8 +903,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
             <Dashboard
               analysis={analysis}
               release={release}
-              finding={finding}
-              timeline={timeline}
+              finding={analysis.findings[0]}
               warnings={watchEnabled ? watchWarnings : []}
               watchEnabled={watchEnabled}
               watchLoading={watchLoading}
@@ -989,10 +911,16 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
               loadingAnalysis={loadingAnalysis}
               analysisError={analysisError}
               releaseName={release.name}
-              daysPotential={daysPotential}
               onRefreshAnalysis={() => void changeRelease(selectedRelease, true)}
               onRefreshWarnings={() => void loadWarnings()}
-              onNavigate={setPage}
+              onNavigate={next => {
+                if (next === 'Rewind') {
+                  setDay(0);
+                  setIsPlaying(true);
+                }
+                if (next === 'What If' && analysis.findings.length) setSelectedFinding(analysis.findings[0].waitId);
+                setPage(next);
+              }}
               onFindingSelect={(id) => {
                 setSelectedFinding(id);
                 setPage('Find the Butterfly');
@@ -1350,7 +1278,6 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                     </button>
                   </div>
 
-
                 </div>
 
                 <div className="panel evidence-panel">
@@ -1483,16 +1410,24 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
 
                   <button
                     className="button button-primary"
-                    onClick={() => void requestApproval()}
-                    disabled={isDemo || approvalLoading}
+                    onClick={() => publishDialog.current?.showModal()}
+                    disabled={isDemo || approvalLoading || Boolean(approvalMessage) || !release.versionId || loadingAnalysis}
                     type="button"
                   >
                     {approvalLoading
                       ? 'Submitting...'
-                      : isDemo ? 'Approval requires Confluence' : 'Request Confluence approval'}
+                      : isDemo ? 'Publish in Confluence (live only)' : approvalMessage ? 'Published' : 'Publish in Confluence'}
                   </button>
                 </div>
 
+                <dialog className="publish-check" ref={publishDialog} aria-labelledby="publish-title">
+                  <h2 id="publish-title">Publish {releaseLabel}?</h2>
+                  <p>This creates a page in the configured Confluence space. Anyone with access to the page can read this retrospective.</p>
+                  <form method="dialog">
+                    <button className="button button-secondary" autoFocus>Cancel</button>
+                    <button className="button button-primary" onClick={() => void requestApproval()}>Publish page</button>
+                  </form>
+                </dialog>
                 {approvalMessage && (
                   <div className="inline-success" role="status">
                     {approvalMessage}
@@ -1510,7 +1445,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                 <ReviewStack copied={retroCopied} submitted={Boolean(approvalMessage)} sources={topFinding?.sourceLinks.length ?? 0} />
                 <h3>{isDemo ? 'Review the draft' : 'Before publishing'}</h3>
                 <p>
-                  {isDemo ? 'Copy the draft as Markdown. Publishing requires a connected Confluence workspace.' : 'Review the evidence before requesting approval.'}
+                  {isDemo ? 'Copy the draft as Markdown. Publishing requires a connected Confluence workspace.' : 'Check the evidence before publishing.'}
                 </p>
 
                 <div className="check-row">
@@ -1521,16 +1456,14 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                   <span>Release impact included</span>
                 </div>
 
-
-
                 <div className="approval-status">
-                  <span className="eyebrow">APPROVAL STATUS</span>
+                  <span className="eyebrow">PUBLICATION</span>
                   <strong>
                     {approvalLoading
                       ? 'Submitting'
                       : approvalMessage
-                        ? 'Request submitted'
-                        : isDemo ? 'Demo draft' : 'Awaiting submission'}
+                        ? 'Published'
+                        : isDemo ? 'Demo draft' : 'Draft'}
                   </strong>
                 </div>
               </aside>
@@ -1642,47 +1575,16 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
             </section>
           )}
 
-          <footer className="footer">
-            <span>
-              Butterfly
-            </span>
-            <span>{releaseLabel}</span>
-          </footer>
         </div>
       </main>
     </div>
   );
 }
 
-function pageDescription(page: Page) {
-  const descriptions: Record<Page, string> = {
-    Dashboard:
-      'Uncover what slowed your release down and what to change next time.',
-    Rewind:
-      'Replay the board or jump to a specific decision.',
-    'Find the Butterfly':
-      'Compare each wait and follow the evidence back to the timeline.',
-    'What If':
-      'Compare the original delivery date with a release after removing one wait.',
-    'Rovo Agent':
-      'Follow each answer back to the release history.',
-    Retro:
-      'Turn the findings into a retrospective your team can review and approve.',
-    'Settings & Help':
-      'Adjust alerts and spacing for this workspace.',
-  };
-
-  return descriptions[page];
-}
-
-// Dashboard page: intelligence hero, root cause, waiting map,
-// rewind preview, what-if preview and live watch panel.
 function Dashboard({
-  daysPotential,
   analysis,
   release,
   finding,
-  timeline,
   warnings,
   watchEnabled,
   watchLoading,
@@ -1696,11 +1598,9 @@ function Dashboard({
   onFindingSelect,
   onDismissWarning,
 }: {
-  daysPotential?: number;
   analysis: AnalysisResult;
   release: AnalysisResult['release'];
   finding?: Finding;
-  timeline: Timeline;
   warnings: WarningRecord[];
   watchEnabled: boolean;
   watchLoading: boolean;
@@ -1715,35 +1615,15 @@ function Dashboard({
   onDismissWarning: (warning: WarningRecord) => void;
 }) {
   const findings = analysis.findings ?? [];
-  const events = timeline.events ?? [];
-
-  const maxDay = Math.max(
-    1,
-    ...events.map((event) => (Number.isFinite(event.day) ? event.day : 0)),
-  );
-
-    const fellT = timeline.fellBehindOnDay
-    ? Math.min(1, timeline.fellBehindOnDay / maxDay)
-    : 0.6;
-  const miniMarkers = [
-    { t: 0, color: '#ffd166' },
-    { t: fellT, color: '#ff5fa2' },
-    { t: 1, color: '#5ec8ff' },
-  ];
-
   return (
     <>
-      <DashboardField
-        focusId={finding ? `wait:${finding.waitId}` : null}
-        links={finding ? networkKeysFor(analysis, finding.waitId) : []}
-      />
       <IntelligenceHero
         key={release.versionId + (finding?.waitId ?? '')}
         releaseName={releaseName}
         release={release}
         finding={finding}
         onRewind={() => onNavigate('Rewind')}
-        onExplore={() => onNavigate('Find the Butterfly')}
+        onExplore={() => finding && onFindingSelect(finding.waitId)}
       />
 
       {!loadingAnalysis && analysisError && (
@@ -1765,178 +1645,26 @@ function Dashboard({
         </div>
       )}
 
-      <div className="dashboard-grid">
-        <div className="panel butterfly-panel" data-track="finding">
-          <div className="section-title">
-            <div>
-              <h2>{finding?.rank === 1 ? 'Main cause of delay' : 'Selected wait'}</h2>
-            </div>
-
-          </div>
-
-          {finding ? (
-            <div className="finding-highlight">
-              <div className="butterfly-symbol" />
-              <div>
-                <h3>{finding.headline}</h3>
-                <p>{finding.explanation}</p>
-                <div className="finding-meta">
-                  <span
-                    className={
-                      finding.confidence === 'confirmed'
-                        ? 'confidence-confirmed'
-                        : 'confidence-likely'
-                    }
-                  >
-                    {finding.confidence}
-                  </span>
-                  <span>·</span>
-                  <span>
-                    {plural(finding.heldIssueKeys?.length ?? 0, 'ticket')} held
-                  </span>
-                  <span>·</span>
-                  <span>{fmtDays(daysPotential)} days potential</span>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="replay-empty">No root cause is available yet.</div>
-          )}
-
-          {analysis.findings.length > 0 && (
-            <SceneSuspense>
-              <DashboardScene3D
-                findings={analysis.findings}
-                selectedId={finding?.waitId}
-                onSelect={onFindingSelect}
-                fallback={<FallbackText>Ranked findings are listed in Find the Butterfly.</FallbackText>}
-              />
-            </SceneSuspense>
-          )}
-
-          <div className="panel-footer">
-            <button
-              className="text-button"
-              onClick={() => onNavigate('Find the Butterfly')}
-              type="button"
-            >
-              View evidence
-            </button>
-            <button
-              className="text-button"
-              onClick={() => onNavigate('What If')}
-              type="button"
-            >
-              Compare delay
-            </button>
-          </div>
+      <section className="release-notes">
+        <div className="brief-title"><h2>Release findings</h2>
+          <button type="button" onClick={() => onNavigate('What If')}>Compare scenarios →</button>
         </div>
-
-        <WaitingMapView
-          analysis={analysis}
-          onFindingSelect={onFindingSelect}
-        />
-
-        <div
-          className="panel rewind-preview"
-          data-track="card:rewind"
-          onPointerEnter={() => setDashboardHover('card:rewind')}
-          onPointerLeave={() => setDashboardHover(null)}
-        >
-          <div className="section-title">
-            <div>
-              <span className="eyebrow">RELEASE HISTORY</span>
-              <h2>Rewind the release</h2>
-              <p>
-                {events.length} events across {maxDay} days of delivery.
-              </p>
-            </div>
-            <button
-  className="subtle-icon"
-  onClick={() => onNavigate('Rewind')}
-  type="button"
-  aria-label="Open release rewind"
->
-  ↗
-</button>
-          </div>
-
-                    <div className="mini-timeline">
-            <SceneSuspense>
-              <MiniTimeline3D markers={miniMarkers} />
-            </SceneSuspense>
-
-            <div className="mini-dates">
-              <span>{formatShortDate(release.startDate)}</span>
-              <span>{formatShortDate(release.plannedEndDate)}</span>
-              <span>{formatShortDate(release.actualEndDate)}</span>
-            </div>
-          </div>
-          <button
-            className="text-button"
-            onClick={() => onNavigate('Rewind')}
-            type="button"
-          >
-            Open interactive rewind
+        {findings.map(item => (
+          <button key={item.waitId} type="button" className="cause-line" onClick={() => onFindingSelect(item.waitId)}>
+            <time>Day {item.day}</time>
+            <strong>{isDemo && item.waitId === 'wait:unanswered_question:Q1'
+              ? 'Refund approval question left unanswered'
+              : item.kind === 'review_wait' ? `${item.headline.match(/[A-Z]+-\d+/)?.[0] ?? 'Ticket'} waiting for review` : item.headline}</strong>
+            <span>{item.daysAdded ? '+' + item.daysAdded + ' days' : 'No delay'}</span><b>↗</b>
           </button>
-        </div>
-
-               <WhatIfPreview
-          daysPotential={daysPotential}
-          startDate={release.startDate}
-          shippedDate={release.actualEndDate}
-          onNavigate={onNavigate}
-        />
-
-        <div
-          className="panel watch-preview"
-          data-track="card:watch"
-          onPointerEnter={() => setDashboardHover('card:watch')}
-          onPointerLeave={() => setDashboardHover(null)}
-        >
-          <div className="section-title">
-            <div>
-              <span className="eyebrow">NEVER AGAIN</span>
-              <h2>Live Watch</h2>
-            </div>
-            <span className="live-indicator">
-              <i />
-              {!watchEnabled
-                ? 'DISABLED'
-                : watchLoading
-                  ? 'LOADING'
-                  : watchError
-                    ? 'ERROR'
-                    : 'WATCHING'}
-            </span>
-          </div>
-
-          {watchEnabled && warnings.length > 0 && (
-            <SceneSuspense>
-              <WatchScene3D
-                warnings={warnings.map((item) => ({
-                  id: item.id,
-                  issueKey: item.issueKey,
-                  daysWaiting: item.daysWaiting,
-                }))}
-                fallback={<FallbackText>Open warnings are listed below.</FallbackText>}
-              />
-            </SceneSuspense>
-          )}
-
-          <div className="watch-alert">
-            <span className="alert-icon" />
-            <div>
-              <strong>
-                {plural(watchEnabled ? warnings.length : 0, 'active warning')}
-              </strong>
-              <p>
-                Monitor unanswered questions and review waits before they
-                become release blockers.
-              </p>
-            </div>
-          </div>
-
+        ))}
+        <details>
+          <summary>View dependencies</summary>
+          <WaitingMapView analysis={analysis} onFindingSelect={onFindingSelect} />
+        </details>
+        <details>
+          <summary>Watch alerts <span>{watchEnabled ? warnings.length : 'Off'}</span></summary>
+          <div className="watch-preview">
           <div className="watch-warning-list">
             {!watchEnabled && (
               <div className="replay-empty">
@@ -2004,8 +1732,9 @@ function Dashboard({
           >
             Configure watch mode
           </button>
-        </div>
-      </div>
+          </div>
+        </details>
+      </section>
     </>
   );
 }
@@ -2183,45 +1912,42 @@ function IntelligenceHero({
     ? new Date(shipTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
     : '—';
 
+  const delay = Math.max(0, release.daysLate - (projected ? saving : 0));
   return (
-    <section className={projected ? 'flight projected' : 'flight'} data-track="hero">
-      <div className="flight-copy">
-        <div className="flight-label"><i />{isDemo ? 'Demo' : 'Release'} · {release.projectKey} / {releaseName}</div>
-        <h1>
-          {projected ? <>Ship <em>{fmtDays(saving)} days</em><br />earlier.</> :
-            release.daysLate > 0 ? <>Why did {releaseName}<br /><em>ship late?</em></> : 'Release overview'}
+    <section className={projected ? 'cover projected' : 'cover'}>
+      <div className="cover-art">
+        <HeroButterfly projected={projected} />
+      </div>
+      <div className="cover-copy">
+        <div className="edition">{release.projectKey} &nbsp;/&nbsp; {releaseName}{isDemo && <span>Demo</span>}</div>
+        <h1 aria-live="polite">
+          {!Number.isFinite(shipTime) ? 'Release overview' : delay > 0
+            ? <>{Number(delay.toFixed(1))} days <em>late.</em></>
+            : <>On <em>time.</em></>}
         </h1>
-        <p>
-          {projected
-            ? refunds
-              ? `Answering the refund question on day 3 could have moved delivery to ${shipDate}, two days after the target.`
-              : `Removing the wait on day ${finding?.day} could move delivery up to ${shipDate}.`
-            : refunds
-              ? 'Four tickets stalled for six days while the team waited to learn whether refunds needed manager approval.'
-              : finding?.headline ?? 'Select a release to inspect its timeline.'}
-        </p>
-        <div className="flight-actions">
-          <button type="button" onClick={onExplore}>Explore findings <span>↗</span></button>
-          <button type="button" onClick={onRewind}><span>↶</span> Rewind</button>
+        <p>{projected
+          ? `Resolving this on day ${finding?.day} could have saved ${fmtDays(saving)} days and moved delivery to ${shipDate}.`
+          : refunds
+            ? 'Four tickets waited six days for one answer. Did refunds need manager approval?'
+            : finding?.headline ?? 'Choose a release to see its history.'}</p>
+        <div className="cover-actions">
+          <button type="button" onClick={onRewind}><i aria-hidden="true" /> Replay release</button>
+          <button type="button" onClick={onExplore}>See the cause <span>→</span></button>
         </div>
       </div>
-      <div className="flight-stage">
-        <HeroButterfly projected={projected} />
-        {saving > 0 && <div className="flight-switch" role="group" aria-label="Compare delivery dates">
-          <button type="button" aria-pressed={!projected} onClick={() => setPreview(false)}>Actual</button>
-          <button type="button" aria-pressed={projected} onClick={() => setPreview(true)}>What if?</button>
-        </div>}
-      </div>
-      <dl className="flight-stats" aria-live="polite">
-        <div><dt>{projected ? 'Projected ship date' : 'Ship date'}</dt><dd>{shipDate}</dd></div>
-        <div><dt>Release delay</dt><dd>{Number.isFinite(shipTime) ? fmtDays(Math.max(0, release.daysLate - (projected ? saving : 0))) : '—'} <small>days</small></dd></div>
-        <div><dt>Tickets held</dt><dd>{finding?.heldIssueKeys.length ?? '—'}</dd></div>
-        <div><dt>{projected ? 'Projected saving' : 'Potential saving'}</dt><dd>{finding ? fmtDays(saving) : '—'} <small>days</small></dd></div>
+      {saving > 0 && <div className="compare" role="group" aria-label="Compare delivery dates">
+        <button type="button" aria-pressed={!projected} onClick={() => setPreview(false)}>Actual</button>
+        <button type="button" aria-pressed={projected} onClick={() => setPreview(true)}>What if?</button>
+      </div>}
+      <dl className="dates">
+        <div><dt>Release start</dt><dd>{formatShortDate(release.startDate)}</dd></div>
+        <div><dt>Target date</dt><dd>{formatShortDate(release.plannedEndDate)}</dd></div>
+        <div><dt>{projected ? 'Projected' : 'Shipped'}</dt><dd>{shipDate}</dd></div>
+        <div><dt>Time recoverable</dt><dd>{finding ? fmtDays(saving) + ' days' : '—'}</dd></div>
       </dl>
     </section>
   );
 }
-
 
 function Findings({
   analysis,
@@ -2254,8 +1980,8 @@ function Findings({
       <div className="panel findings-list">
         <div className="section-title">
           <div>
-            <h2>Ranked contributors</h2>
-            <p>Ranked by impact on the release end date.</p>
+            <h2>All waits</h2>
+
           </div>
           <span className="pill pill-neutral">
             {plural(findings.length, 'finding')}
@@ -2478,7 +2204,6 @@ function WhatIf({
               ))}
             </select>
 
-
           </div>
 
           {!active && (
@@ -2604,7 +2329,6 @@ function WhatIf({
             </div>
           </div>
 
-
         </section>
       </div>
 
@@ -2643,97 +2367,6 @@ function Toggle({
     </div>
 
 );
-}
-
-function WhatIfPreview({
-  daysPotential,
-  startDate,
-  shippedDate,
-  onNavigate,
-}: {
-  daysPotential?: number;
-  startDate?: string | null;
-  shippedDate?: string | null;
-  onNavigate: (page: Page) => void;
-}) {
-  const start = startDate ? new Date(startDate).getTime() : NaN;
-  const end = shippedDate ? new Date(shippedDate).getTime() : NaN;
-  const totalDays =
-    Number.isFinite(start) && Number.isFinite(end) && end > start
-      ? (end - start) / 86400000
-      : 0;
-  const saved =
-    typeof daysPotential === 'number' && Number.isFinite(daysPotential)
-      ? daysPotential
-      : 0;
-  const projectedPct =
-    totalDays > 0
-      ? Math.max(0, Math.min(100, ((totalDays - saved) / totalDays) * 100))
-      : 100;
-  const projectedDate =
-    Number.isFinite(end) && daysPotential !== undefined
-      ? new Date(end - saved * 86400000).toISOString()
-      : undefined;
-
-  return (
-    <div
-      className="panel whatif-preview"
-      data-track="card:whatif"
-      onPointerEnter={() => setDashboardHover('card:whatif')}
-      onPointerLeave={() => setDashboardHover(null)}
-    >
-      <div className="whatif-eyebrow">COUNTERFACTUAL ANALYSIS</div>
-      <h2 className="whatif-title">What if this wait disappeared?</h2>
-
-      <div className="whatif-stat">
-        <b>{fmtDays(daysPotential)}</b>
-        <span>days potential</span>
-        {saved > 0 && <span className="whatif-delta">−{saved.toFixed(1)} days</span>}
-      </div>
-
-      <div className="whatif-compare">
-        <div className="whatif-row">
-          <div className="whatif-row-head">
-            <span>Actual ship date</span>
-            <strong>{formatShortDate(shippedDate)}</strong>
-          </div>
-          <div className="whatif-bar">
-            <div className="whatif-fill actual" />
-          </div>
-        </div>
-
-        <div className="whatif-row">
-          <div className="whatif-row-head">
-            <span>Projected with wait removed</span>
-            <strong>{formatShortDate(projectedDate)}</strong>
-          </div>
-          <div className="whatif-bar">
-            <div className="whatif-fill projected" style={{ width: `${projectedPct}%` }} />
-            <div className="whatif-gap" style={{ left: `${projectedPct}%` }} />
-          </div>
-        </div>
-
-        <div className="whatif-scale">
-          <span>{formatShortDate(startDate)}</span>
-          <span>{formatShortDate(shippedDate)}</span>
-        </div>
-      </div>
-
-      <p className="whatif-text">
-        Compare delivery dates after removing this wait.
-      </p>
-
-      <div className="whatif-footer">
-        <button
-          className="whatif-link"
-          onClick={() => onNavigate('What If')}
-          type="button"
-        >
-          Explore scenario →
-        </button>
-      </div>
-    </div>
-  );
 }
 
 export default App;
