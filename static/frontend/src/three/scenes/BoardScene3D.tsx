@@ -52,6 +52,7 @@ function BoardColumns({ columns, day }: { columns: BoardColumnCount[]; day: numb
 
   useFrame((state, delta) => {
     if (!active) return;
+    delta = Math.min(delta, 0.05);
     let moving = false;
     columns.forEach((column, c) => {
       const current = displayed.current[c] ?? 0;
@@ -114,6 +115,7 @@ export default function BoardScene3D({ columns, day, fallback }: BoardScene3DPro
       height={240}
       fallback={fallback}
       cameraPosition={[0, 3.6, Math.max(8, span + 4)]}
+      lookAt={[0, 1.6, 0]}
       fov={38}
     >
       <SceneLights />

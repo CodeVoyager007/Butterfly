@@ -38,7 +38,7 @@ function gradientTube(
 }
 
 function Track({ markers }: Props) {
-  const { animate } = useSceneState();
+  const { animate, active } = useSceneState();
   const orbRef = useRef<THREE.Mesh>(null);
   const timeRef = useRef(0);
 
@@ -69,7 +69,7 @@ function Track({ markers }: Props) {
   );
 
   useFrame((state, delta) => {
-    if (!animate) return;
+    if (!animate || !active) return;
     timeRef.current = (timeRef.current + delta * 0.12) % 1;
     const p = curve.getPointAt(timeRef.current);
     if (orbRef.current) {

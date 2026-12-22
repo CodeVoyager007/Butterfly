@@ -147,6 +147,24 @@ modules:
         - claude
   # ===== END AI: Forge LLM ==================================================
 
+  # ===== BEGIN BACKEND UI: Custom UI modules =================================
+  jira:projectPage:
+    - key: butterfly-project-page
+      title: Butterfly
+      resource: main
+      resolver:
+        function: resolver
+  jira:issuePanel:
+    - key: butterfly-issue-panel
+      title: Butterfly
+      resource: main
+      resolver:
+        function: resolver
+  resources:
+    - key: main
+      path: static/frontend/build
+  # ===== END BACKEND UI =======================================================
+
   # ===== BEGIN AI (Ayesha): DEV ONLY, remove before Devpost submission =====
   webtrigger:
     - key: ai-check
@@ -155,6 +173,21 @@ modules:
       response:
         type: dynamic
   # ===== END AI: DEV ONLY ===================================================
+
+  # ===== BEGIN BACKEND (Faria): queue, consumer, scheduled trigger ==========
+  queue:
+    - key: analysis-queue
+      name: Butterfly analysis queue
+      description: Runs heavy release-history analysis jobs asynchronously.
+  consumer:
+    - key: analysis-consumer
+      queue: analysis-queue
+      function: analysisConsumer
+  scheduledTrigger:
+    - key: watch-trigger
+      function: watchTrigger
+      interval: hour
+  # ===== END BACKEND =========================================================
 
   function:
     # ----- AI functions (Ayesha) -----
@@ -169,6 +202,12 @@ modules:
     - key: aiCheck
       handler: index.aiCheck
     # ----- Backend functions (Faria): resolver, analysis consumer, watch trigger -----
+    - key: resolver
+      handler: index.resolver
+    - key: analysisConsumer
+      handler: index.analysisConsumer
+    - key: watchTrigger
+      handler: index.watchTrigger
 
 app:
   runtime:
@@ -181,4 +220,9 @@ permissions:
     - write:jira-work
     - read:space:confluence
     - write:page:confluence
-    # Backend (Faria): add read scopes for history and storage:app here
+    # Backend: read history/users, linked Confluence pages + comments, and app storage
+    - read:jira-user
+    - read:confluence-content.all
+    - read:page:confluence
+    - write:confluence-content
+    - storage:app

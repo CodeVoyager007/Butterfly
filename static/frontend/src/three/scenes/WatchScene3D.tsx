@@ -63,6 +63,7 @@ export default function WatchScene3D({ warnings, fallback }: WatchScene3DProps) 
       height={220}
       fallback={fallback}
       cameraPosition={[0, 2.4, Math.max(4.6, span + 1.6)]}
+      lookAt={[0, 0.9, 0]}
       fov={38}
     >
       <SceneLights accent={PALETTE.lavender} />

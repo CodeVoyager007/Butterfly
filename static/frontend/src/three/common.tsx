@@ -29,7 +29,7 @@ export function Floor({ radius = 4.6, y = 0 }: { radius?: number; y?: number }) 
         <meshBasicMaterial color="#0b0912" transparent opacity={0.12} depthWrite={false} />
       </mesh>
       <mesh geometry={geometry} rotation={[-Math.PI / 2, 0, 0]}>
-        <meshStandardMaterial color="#3a3156" roughness={0.95} metalness={0} />
+        <meshStandardMaterial color="#223d61" roughness={0.95} metalness={0} />
       </mesh>
     </group>
   );

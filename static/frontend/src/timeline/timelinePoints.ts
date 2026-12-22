@@ -220,7 +220,7 @@ function clampLane(z: number): number {
 }
 
 /**
- * Index of the point to show for a whole day. When the user picked a point on
+ * Index of the point to show at the selected time. When the user picked a point on
  * this day, that point wins. Otherwise it is the last point at or before `day`.
  */
 export function activePointIndex(points: TimelinePoint[], day: number, pinnedId?: string | null): number {
@@ -228,12 +228,12 @@ export function activePointIndex(points: TimelinePoint[], day: number, pinnedId?
 
   if (pinnedId) {
     const pinned = points.findIndex((point) => point.id === pinnedId);
-    if (pinned >= 0 && points[pinned].dayIndex === day) return pinned;
+    if (pinned >= 0 && points[pinned].day === day) return pinned;
   }
 
   let index = 0;
   for (let i = 0; i < points.length; i += 1) {
-    if (points[i].dayIndex <= day) index = i;
+    if (points[i].day <= day) index = i;
     else break;
   }
   return index;

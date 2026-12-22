@@ -1,9 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 /**
- * Drag to orbit, wheel to zoom. Redraws only when the camera actually moves,
+ * Drag to orbit. Keep page scrolling available over the chart. Redraws only when the camera actually moves,
  * so an idle scene uses no GPU time.
  */
 export function OrbitRig({
@@ -17,27 +17,23 @@ export function OrbitRig({
 }) {
   const { camera, gl, invalidate } = useThree();
 
-  const controls = useMemo(() => {
-    const instance = new OrbitControls(camera, gl.domElement);
-    instance.enablePan = false;
-    instance.enableDamping = false;
-    instance.minDistance = minDistance;
-    instance.maxDistance = maxDistance;
-    instance.target.set(...target);
-    instance.update();
-    return instance;
-    // target is read once per scene; it does not change while the scene is mounted.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [camera, gl, minDistance, maxDistance]);
-
+  const [x, y, z] = target;
   useEffect(() => {
-    const onChange = () => invalidate();
-    controls.addEventListener('change', onChange);
+    const controls = new OrbitControls(camera, gl.domElement);
+    controls.enablePan = false;
+    controls.enableZoom = false;
+    controls.minDistance = minDistance;
+    controls.maxDistance = maxDistance;
+    controls.target.set(x, y, z);
+    const redraw = () => invalidate();
+    controls.addEventListener('change', redraw);
+    controls.update();
+    gl.domElement.style.touchAction = 'pan-y';
     return () => {
-      controls.removeEventListener('change', onChange);
+      controls.removeEventListener('change', redraw);
       controls.dispose();
     };
-  }, [controls, invalidate]);
+  }, [camera, gl, invalidate, minDistance, maxDistance, x, y, z]);
 
   return null;
 }

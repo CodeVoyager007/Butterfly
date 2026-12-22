@@ -10,14 +10,18 @@
  * pick the first active model from list(), preferring sonnet, then haiku, then anything active.
  * Check the manifest LLM module against the Forge docs (architecture.md §2, gate G0).
  */
-import { chat, list } from '@forge/llm';
 import { LlmError, parseJsonFromText, type JsonRequest, type LlmClient } from './types';
 
 let cachedModel: string | undefined;
 
+async function forgeLlm() {
+  return import('@forge/llm');
+}
+
 async function pickModel(): Promise<string> {
   if (process.env.FORGE_LLM_MODEL) return process.env.FORGE_LLM_MODEL;
   if (cachedModel) return cachedModel;
+  const { list } = await forgeLlm();
   const { models } = await list();
   const active = models.filter((m) => m.status === 'active');
   const byClass = (c: string) => active.find((m) => m.class === c);
@@ -32,6 +36,7 @@ export function forgeLlmClient(): LlmClient {
     name: 'forge-llm',
     async completeJson(req: JsonRequest): Promise<unknown> {
       const model = await pickModel();
+      const { chat } = await forgeLlm();
       let response;
       try {
         response = await chat({

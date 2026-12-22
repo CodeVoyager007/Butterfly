@@ -3,6 +3,8 @@ import {
   Suspense,
   lazy,
   useCallback,
+  useEffect,
+  useRef,
   useMemo,
   useState,
   type ErrorInfo,
@@ -62,6 +64,7 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>, activeIndex: number, co
 }
 
 export interface LiveTimelineProps {
+  initialEventId?: string;
   timeline: Timeline;
   analysis: AnalysisResult;
   day: number;
@@ -71,20 +74,36 @@ export interface LiveTimelineProps {
   onSelectDay: (day: number) => void;
 }
 
-export function LiveTimeline({ timeline, analysis, day, maxDay, sourceLabel, onSelectDay }: LiveTimelineProps) {
+export function LiveTimeline({ initialEventId, timeline, analysis, day, maxDay, sourceLabel, onSelectDay }: LiveTimelineProps) {
   const points = useMemo(
     () => buildTimelinePoints(timeline, analysis, maxDay),
     [timeline, analysis, maxDay],
   );
   // The point the user clicked. It stays active while the slider sits on its day.
-  const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const [pinnedId, setPinnedId] = useState<string | null>(() =>
+    points.find(point => initialEventId && point.eventId === initialEventId)?.id ?? null,
+  );
+  const railRef = useRef<HTMLDivElement>(null);
   const activeIndex = activePointIndex(points, day, pinnedId);
   const active = activeIndex >= 0 ? points[activeIndex] : undefined;
 
   const [webgl] = useState(supportsWebGL);
   const [mode, setMode] = useState<'3d' | '2d'>(webgl ? '3d' : '2d');
+  useEffect(() => {
+    const rail = railRef.current;
+    const chip = rail?.children[activeIndex] as HTMLElement | undefined;
+    if (!rail || !chip) return;
+    const left = chip.getBoundingClientRect().left - rail.getBoundingClientRect().left;
+    if (mode === '2d') {
+      const top = chip.getBoundingClientRect().top - rail.getBoundingClientRect().top;
+      rail.scrollTop += top - (rail.clientHeight - chip.offsetHeight) / 2;
+    } else {
+      rail.scrollLeft += left - (rail.clientWidth - chip.offsetWidth) / 2;
+    }
+  }, [activeIndex, mode]);
+
   const [travelling, setTravelling] = useState(false);
-  const [notice, setNotice] = useState(webgl ? '' : 'WebGL is not available in this browser. Showing the 2D timeline.');
+  const [notice, setNotice] = useState(webgl ? '' : '2D replay · Select an event to see the board at that moment.');
 
   const onTravelChange = useCallback((value: boolean) => setTravelling(value), []);
 
@@ -104,38 +123,12 @@ export function LiveTimeline({ timeline, analysis, day, maxDay, sourceLabel, onS
     const point = points[index];
     if (!point) return;
     setPinnedId(point.id);
-    onSelectDay(point.dayIndex);
+    onSelectDay(point.day);
   };
-
-  const track = (
-    <div
-      className="live-timeline-track"
-      role="group"
-      aria-label="Timeline points"
-      onKeyDown={(event) => moveFocus(event, activeIndex, points.length, selectIndex)}
-    >
-      <span className="live-timeline-track-line" aria-hidden="true" />
-      {points.map((point, index) => (
-        <button
-          key={point.id}
-          type="button"
-          className={`live-timeline-marker kind-${point.kind} ${index === activeIndex ? 'is-active' : ''}`}
-          style={{
-            left: `${maxDay > 0 ? (point.day / maxDay) * 100 : 0}%`,
-            // Five stacked lanes, so events on the same moment stay separately clickable.
-            top: `calc(50% + ${((index % 5) - 2) * 14}px)`,
-          }}
-          aria-label={pointLabel(point)}
-          aria-pressed={index === activeIndex}
-          title={pointLabel(point)}
-          onClick={() => selectIndex(index)}
-        />
-      ))}
-    </div>
-  );
 
   const rail = (
     <div
+      ref={railRef}
       className="live-timeline-rail"
       role="group"
       aria-label="Timeline points"
@@ -145,6 +138,7 @@ export function LiveTimeline({ timeline, analysis, day, maxDay, sourceLabel, onS
         <button
           key={point.id}
           type="button"
+          aria-label={pointLabel(point)}
           className={`live-timeline-chip kind-${point.kind}`}
           aria-pressed={index === activeIndex}
           onClick={() => selectIndex(index)}
@@ -160,9 +154,9 @@ export function LiveTimeline({ timeline, analysis, day, maxDay, sourceLabel, onS
     <section className="live-timeline" aria-labelledby="live-timeline-title">
       <div className="live-timeline-head">
         <div>
-          <span className="eyebrow">LIVE TIMELINE</span>
-          <h3 id="live-timeline-title">Travel through the release</h3>
-          <p>Select a point to move the replay there. The slider, playback and board stay in sync.</p>
+
+          <h3 id="live-timeline-title">Release timeline</h3>
+          <p>Pick an event to view the board on that day.</p>
         </div>
 
         <div className="live-timeline-tools">
@@ -207,7 +201,7 @@ export function LiveTimeline({ timeline, analysis, day, maxDay, sourceLabel, onS
             </div>
           ) : (
             <div className="live-timeline-stage live-timeline-stage-2d" data-mode="2d">
-              {track}
+              {rail}
             </div>
           )}
 

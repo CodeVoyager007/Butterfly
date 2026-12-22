@@ -246,6 +246,7 @@ function FieldScene() {
     const heroOnScreen =
       Boolean(heroRect) && heroRect!.y + heroRect!.h > 0 && heroRect!.y < height * 0.6;
     const anchor = pickAnchor(scene, width, height);
+    if (dustRoot.current) dustRoot.current.visible = !heroOnScreen;
     const showFly = !heroOnScreen && Boolean(anchor);
 
     if (showFly && anchor) {
@@ -397,7 +398,7 @@ function FieldScene() {
           depthWrite={false}
         />
       </mesh>
-      <MorphoButterfly3D path={fly} animate={animate} baseSize={2.4} />
+      <MorphoButterfly3D path={fly} animate={animate && active} baseSize={2.4} />
     </>
   );
 }

@@ -1,45 +1,55 @@
-import { useMemo, type ReactNode } from 'react';
-import { SphereGeometry, TorusGeometry, Vector3 } from 'three';
-import { SceneCanvas } from '../SceneCanvas';
-import { Butterfly3D, type ButterflyPath } from '../Butterfly3D';
-import { useDisposable } from '../common';
-import { PALETTE } from '../palette';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { MathUtils, type Group } from 'three';
+import { SceneCanvas, useSceneState } from '../SceneCanvas';
+import { SceneLights } from '../common';
 
-/**
- * Settings: one butterfly circling a quiet ring with a soft glow. The lightest scene in the app.
- * Decorative only; it shows no data.
- */
-
-export default function SettingsScene3D({ fallback }: { fallback: ReactNode }) {
-  const path = useMemo<ButterflyPath>(
-    () => ({
-      center: new Vector3(0, 0.3, 0),
-      radius: new Vector3(1.05, 0.22, 1.05),
-      speed: 0.3,
-      phase: 0.8,
-      flap: 9,
-      variant: 1,
-      scale: 0.8,
-    }),
-    [],
-  );
-  const ring = useDisposable(() => new TorusGeometry(1.2, 0.012, 8, 120), []);
-  const innerRing = useDisposable(() => new TorusGeometry(0.95, 0.008, 8, 120), []);
-  const glow = useDisposable(() => new SphereGeometry(0.9, 24, 18), []);
+function Layer({ index, compact, watching }: { index: number; compact: boolean; watching: boolean }) {
+  const layer = useRef<Group>(null);
+  const { active, animate } = useSceneState();
+  const height = (index - 1) * (compact ? 0.34 : 0.75);
+  const invalidate = useThree(state => state.invalidate);
+  useEffect(() => {
+    if (active) invalidate();
+  }, [active, height, watching, invalidate]);
+  useFrame((state, delta) => {
+    delta = Math.min(delta, 0.05);
+    if (!layer.current || !active) return;
+    const { position, rotation } = layer.current;
+    const tilt = -0.46 + (animate ? state.pointer.x * 0.16 : 0);
+    position.y = animate ? MathUtils.damp(position.y, height, 8, delta) : height;
+    rotation.y = animate ? MathUtils.damp(rotation.y, tilt, 8, delta) : tilt;
+    if (Math.abs(position.y - height) + Math.abs(rotation.y - tilt) > 0.002) state.invalidate();
+  });
   return (
-    <SceneCanvas label="A butterfly circling a quiet ring. Decorative." height={190} fallback={fallback} cameraPosition={[0, 1.4, 5.4]} fov={34}>
-      <ambientLight intensity={0.7} />
-      <directionalLight position={[3, 5, 4]} intensity={0.6} color="#f4e9ff" />
-      <mesh geometry={glow} position={[0, 0.3, 0]}>
-        <meshBasicMaterial color={PALETTE.lavenderSoft} transparent opacity={0.03} depthWrite={false} />
+    <group ref={layer}>
+      <mesh>
+        <boxGeometry args={[3.2, 0.14, 1.85]} />
+        <meshStandardMaterial color={['#366cde', '#4c9af3', '#a2d6ff'][index]} />
       </mesh>
-      <mesh geometry={ring} rotation={[Math.PI / 2.4, 0, 0]} position={[0, 0.1, 0]}>
-        <meshBasicMaterial color={PALETTE.lavender} transparent opacity={0.4} depthWrite={false} />
-      </mesh>
-      <mesh geometry={innerRing} rotation={[Math.PI / 2.4, 0, 0]} position={[0, 0.1, 0]}>
-        <meshBasicMaterial color={PALETTE.peachSoft} transparent opacity={0.2} depthWrite={false} />
-      </mesh>
-      <Butterfly3D path={path} />
+      {index === 2 && <>
+        {[0, 1, 2].map(row => (
+          <mesh key={row} position={[-0.35, 0.08, row * 0.37 - 0.4]}>
+            <boxGeometry args={[1.8 - row * 0.3, 0.03, 0.12]} />
+            <meshBasicMaterial color="#2d5687" />
+          </mesh>
+        ))}
+        <mesh position={[1, 0.14, 0]}>
+          <sphereGeometry args={[0.23, 24, 16]} />
+          <meshStandardMaterial color={watching ? '#48ffe0' : '#60748d'} emissive={watching ? '#04b59e' : '#142036'} />
+        </mesh>
+      </>}
+    </group>
+  );
+}
+
+export default function SettingsScene3D({ compact, watching, fallback }: {
+  compact: boolean; watching: boolean; fallback: ReactNode;
+}) {
+  return (
+    <SceneCanvas label="Dashboard density and alert preview" height={210} fallback={fallback} cameraPosition={[0, 4, 6]} fov={33}>
+      <SceneLights accent="#a5ffff" />
+      {[0, 1, 2].map(index => <Layer key={index} index={index} compact={compact} watching={watching} />)}
     </SceneCanvas>
   );
 }

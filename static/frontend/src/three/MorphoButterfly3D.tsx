@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import modelUrl from '../assets/blue-morpho-butterfly.glb?url';
@@ -19,13 +19,15 @@ type Props = {
   path: MorphoPath;
   animate?: boolean;
   baseSize?: number;
+  onReady?: () => void;
 };
 
 function clamp(v: number, min: number, max: number) {
   return Math.min(max, Math.max(min, v));
 }
 
-export function MorphoButterfly3D({ path, animate = true, baseSize = 2.4 }: Props) {
+export function MorphoButterfly3D({ path, animate = true, baseSize = 2.4, onReady }: Props) {
+  const invalidate = useThree(state => state.invalidate);
   const groupRef = useRef<THREE.Group>(null);
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);
   const actionRef = useRef<THREE.AnimationAction | null>(null);
@@ -42,10 +44,24 @@ export function MorphoButterfly3D({ path, animate = true, baseSize = 2.4 }: Prop
     let disposed = false;
     const loader = new GLTFLoader();
 
+    function disposeModel(scene: THREE.Object3D) {
+      scene.traverse(object => {
+        if (!(object instanceof THREE.Mesh)) return;
+        object.geometry.dispose();
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        for (const material of materials) {
+          for (const value of Object.values(material)) {
+            if (value instanceof THREE.Texture) value.dispose();
+          }
+          material.dispose();
+        }
+      });
+    }
+
     loader.load(
       modelUrl,
       (gltf) => {
-        if (disposed) return;
+        if (disposed) return disposeModel(gltf.scene);
 
         const scene = gltf.scene;
         scene.rotation.set(...TILT);
@@ -68,10 +84,14 @@ export function MorphoButterfly3D({ path, animate = true, baseSize = 2.4 }: Prop
           THREE.AnimationClip.findByName(gltf.animations, 'Fly') ?? gltf.animations[0];
         if (clip) {
           const action = mixer.clipAction(clip);
+          // Keep the dorsal wing pattern readable in the close-up.
+          if (onReady) action.setEffectiveWeight(0.52);
           action.play();
           actionRef.current = action;
         }
         mixerRef.current = mixer;
+        invalidate();
+        onReady?.();
       },
       undefined,
       (err) => {
@@ -85,10 +105,11 @@ export function MorphoButterfly3D({ path, animate = true, baseSize = 2.4 }: Prop
       mixerRef.current = null;
       actionRef.current = null;
       while (group.children.length) {
+        disposeModel(group.children[0]);
         group.remove(group.children[0]);
       }
     };
-  }, [baseSize]);
+  }, [baseSize, invalidate, onReady]);
 
   // Reduced motion check
   useEffect(() => {
@@ -129,7 +150,7 @@ export function MorphoButterfly3D({ path, animate = true, baseSize = 2.4 }: Prop
     }
     mixerRef.current?.update(delta);
 
-    const targetYaw = 0;
+    const targetYaw = clamp(path.vel.x * 0.3, -0.35, 0.35);
     const targetPitch = -0.2 + clamp(-path.vel.y * 0.2, -0.35, 0.35);
     yaw.current += (targetYaw - yaw.current) * Math.min(1, delta * 4);
     pitch.current += (targetPitch - pitch.current) * Math.min(1, delta * 4);

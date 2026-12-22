@@ -93,13 +93,17 @@ export function SceneCanvas({
   const [webgl] = useState(supportsWebGL);
   const [failed, setFailed] = useState(false);
   const [active, setActive] = useState(true);
+  const [mounted, setMounted] = useState(() => typeof IntersectionObserver === 'undefined');
   const wrapRef = useRef<HTMLDivElement>(null);
   const animate = !prefersReducedMotion();
 
   useEffect(() => {
     const element = wrapRef.current;
     if (!element || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(([entry]) => setActive(entry.isIntersecting), { threshold: 0.02 });
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setMounted(true);
+      setActive(entry.isIntersecting);
+    }, { rootMargin: '120px' });
     observer.observe(element);
     return () => observer.disconnect();
   }, [webgl, failed]);
@@ -110,7 +114,7 @@ export function SceneCanvas({
 
   return (
     <div ref={wrapRef} className={className ? `scene-canvas ${className}` : 'scene-canvas'} role="img" aria-label={label} style={height ? { height } : undefined}>
-      <SceneBoundary
+      {mounted && <SceneBoundary
         onError={() => {
           setFailed(true);
           onContextLost?.();
@@ -134,7 +138,7 @@ export function SceneCanvas({
             {children}
           </SceneStateProvider>
         </Canvas>
-      </SceneBoundary>
+      </SceneBoundary>}
     </div>
   );
 }

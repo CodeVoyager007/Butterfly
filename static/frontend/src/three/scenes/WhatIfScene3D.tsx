@@ -1,80 +1,77 @@
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BoxGeometry, type Group } from 'three';
+import { type Group, MathUtils } from 'three';
 import { SceneCanvas, useSceneState } from '../SceneCanvas';
-import { Floor, SceneLights, useDisposable } from '../common';
-import { OrbitRig } from '../controls';
-import { PALETTE } from '../palette';
+import { SceneLights } from '../common';
 
-/**
- * What If: days late with the release as planned, next to days late if the chosen wait had been
- * answered sooner. Both come from real data: release.daysLate and the what-if result's daysSaved.
- */
-
-export interface WhatIfScene3DProps {
+interface WhatIfScene3DProps {
   daysLate: number;
-  /** Days saved by the scenario, or null when no scenario has been run yet. */
   daysSaved: number | null;
   fallback: ReactNode;
 }
 
-const BAR_MAX = 3.2;
-
-export default function WhatIfScene3D({ daysLate, daysSaved, fallback }: WhatIfScene3DProps) {
-  const scenario = daysSaved === null ? daysLate : Math.max(0, daysLate - daysSaved);
-  const scale = Math.max(1, daysLate);
-  const targets = [
-    Math.max(0.12, (daysLate / scale) * BAR_MAX),
-    Math.max(0.12, (scenario / scale) * BAR_MAX),
-  ];
+function DelayTrack({ fraction, color, y }: { fraction: number; color: string; y: number }) {
+  const fill = useRef<Group>(null);
+  const { active, animate } = useSceneState();
+  const invalidate = useThree(state => state.invalidate);
+  useEffect(() => {
+    if (active) invalidate();
+  }, [active, fraction, invalidate]);
+  useFrame((state, delta) => {
+    delta = Math.min(delta, 0.05);
+    if (!fill.current || !active) return;
+    const scale = fill.current.scale;
+    scale.x = animate ? MathUtils.damp(scale.x, fraction, 6, delta) : fraction;
+    if (Math.abs(scale.x - fraction) > 0.001) state.invalidate();
+    else scale.x = fraction;
+  });
   return (
-    <SceneCanvas
-      label={`3D comparison: ${daysLate} days late as planned, ${scenario} days late in the scenario.`}
-      height={240}
-      fallback={fallback}
-      cameraPosition={[0, 3.2, 7.6]}
-      fov={38}
-    >
-      <SceneLights accent={PALETTE.lavender} />
-      <Floor radius={4} />
-      <WhatIfBars targets={targets} />
-      <OrbitRig target={[0, 1.2, 0]} minDistance={4} maxDistance={12} />
-    </SceneCanvas>
+    <group position={[-3, y, 0]}>
+      <mesh position={[3, 0, -0.24]}>
+        <boxGeometry args={[6, 0.58, 0.32]} />
+        <meshStandardMaterial color="#294976" />
+      </mesh>
+      <group ref={fill}>
+        <mesh position={[3, 0, 0.18]}>
+          <boxGeometry args={[6, 0.55, 0.62]} />
+          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.42} />
+        </mesh>
+      </group>
+      {Array.from({ length: 11 }, (_, index) => (
+        <mesh key={index} position={[index * 0.6, 0, 0.5]}>
+          <boxGeometry args={[0.022, 0.56, 0.02]} />
+          <meshBasicMaterial color="#0a1b33" transparent opacity={0.46} />
+        </mesh>
+      ))}
+    </group>
   );
 }
 
-function WhatIfBars({ targets }: { targets: number[] }) {
-  const { active, animate } = useSceneState();
-  const invalidate = useThree((state) => state.invalidate);
-  const geometry = useDisposable(() => new BoxGeometry(1.1, 1, 1.1), []);
-  const bars = useRef<(Group | null)[]>([]);
-  const shown = useRef<number[]>([0, 0]);
-  const colors = [PALETTE.peach, PALETTE.lavender];
-  const xs = [-1.1, 1.1];
-
-  useFrame((state, delta) => {
-    if (!active) return;
-    let moving = false;
-    targets.forEach((target, i) => {
-      const current = shown.current[i] ?? 0;
-      const next = animate ? current + (target - current) * Math.min(1, delta * 4) : target;
-      if (Math.abs(next - target) > 0.002) moving = true;
-      shown.current[i] = next;
-      const group = bars.current[i];
-      if (group) group.scale.y = Math.max(0.001, next);
-    });
-    if (moving) state.invalidate();
-  });
-
+export default function WhatIfScene3D({ daysLate, daysSaved, fallback }: WhatIfScene3DProps) {
+  const delay = Math.max(0, daysLate);
+  const after = Math.max(0, delay - (daysSaved ?? 0));
   return (
-    <>
-      {targets.map((_, i) => (
-        <group key={i} ref={(element) => { bars.current[i] = element; }} position={[xs[i], 0, 0]}>
-          <mesh geometry={geometry} position={[0, 0.5, 0]}>
-            <meshStandardMaterial color={colors[i]} emissive={colors[i]} emissiveIntensity={0.14} roughness={0.42} metalness={0.1} />
-          </mesh>
+    <section className="workbench comparison">
+      <div className="work-copy" aria-live="polite">
+        <span className="work-caption">Delivery against plan</span>
+        <h2>{daysSaved === null ? 'Release delay' : <>{daysSaved} days <em>saved</em></>}</h2>
+        <p className="track-key">Actual <strong>{delay.toFixed(1)} days late</strong></p>
+        <p className="track-key projected-key">Projected <strong>{daysSaved === null ? 'Run a scenario' : after ? after.toFixed(1) + ' days late' : 'On time'}</strong></p>
+      </div>
+      <SceneCanvas label="Actual and projected delays on the same scale" height={220}
+        fallback={
+          <div className="static-tracks">
+            <div style={{ width: delay ? '100%' : '0%' }} />
+            <div style={{ width: delay ? `${100 * after / delay}%` : '0%', background: daysSaved === null ? '#435d84' : '#41e1c0' }} />
+            {fallback}
+          </div>
+        } cameraPosition={[0, 0, 9]} fov={32}>
+        <SceneLights accent="#89beff" />
+        <group rotation={[0.36, -0.26, 0.08]}>
+          <DelayTrack fraction={delay ? 1 : 0} color="#ffad7c" y={0.74} />
+          <DelayTrack fraction={delay ? after / delay : 0} color={daysSaved === null ? '#435d84' : '#41e1c0'} y={-0.74} />
         </group>
-      ))}
-    </>
+      </SceneCanvas>
+    </section>
   );
 }

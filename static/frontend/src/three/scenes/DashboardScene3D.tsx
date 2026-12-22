@@ -1,6 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
 import { DoubleSide, RingGeometry, CylinderGeometry, SphereGeometry, Vector3 } from 'three';
-import type { ThreeEvent } from '@react-three/fiber';
 import type { Finding } from '../../shared/types';
 import { SceneCanvas } from '../SceneCanvas';
 import { Butterfly3D, type ButterflyPath } from '../Butterfly3D';
@@ -28,23 +27,15 @@ function FindingColumn({ slot, selected, onSelect }: { slot: FindingSlot; select
   const ring = useDisposable(() => new RingGeometry(0.36, 0.43, 64), []);
 
   return (
-    <group position={[slot.x, 0, slot.z]}>
+    <group position={[slot.x, 0, slot.z]} onClick={() => onSelect(slot.finding.waitId)}>
       <mesh geometry={column} position={[0, slot.height / 2, 0]}>
         <meshStandardMaterial color={color} roughness={0.4} metalness={0.1} transparent opacity={slot.herring ? 0.4 : 0.92} />
       </mesh>
       <mesh
         geometry={cap}
         position={[0, slot.height + 0.2, 0]}
-        onClick={(event: ThreeEvent<MouseEvent>) => {
-          event.stopPropagation();
-          onSelect(slot.finding.waitId);
-        }}
-        onPointerOver={() => {
-          document.body.style.cursor = 'pointer';
-        }}
-        onPointerOut={() => {
-          document.body.style.cursor = '';
-        }}
+
+
       >
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={selected ? 0.9 : 0.2} roughness={0.35} />
       </mesh>
@@ -82,7 +73,8 @@ export default function DashboardScene3D({ findings, selectedId, onSelect, fallb
       label="3D ring of ranked findings. Each column's height is the days that wait added to the release. Select a column to open it."
       height={300}
       fallback={fallback}
-      cameraPosition={[0, 3.8, 7.4]}
+      cameraPosition={[0, 6.1, 10.6]}
+      lookAt={[0, 1.7, 0]}
       fov={40}
     >
       <SceneLights />
@@ -91,7 +83,7 @@ export default function DashboardScene3D({ findings, selectedId, onSelect, fallb
         <FindingColumn key={slot.finding.waitId} slot={slot} selected={slot.finding.waitId === selectedId} onSelect={onSelect} />
       ))}
       {lead && <LeadButterfly slot={lead} />}
-      <OrbitRig target={[0, 1, 0]} minDistance={5} maxDistance={15} />
+      <OrbitRig target={[0, 1.7, 0]} minDistance={5} maxDistance={15} />
     </SceneCanvas>
   );
 }

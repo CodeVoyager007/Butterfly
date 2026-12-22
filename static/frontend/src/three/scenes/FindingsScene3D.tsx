@@ -1,83 +1,57 @@
-import { useMemo, type ReactNode } from 'react';
-import { BoxGeometry, DoubleSide, SphereGeometry } from 'three';
-import type { ThreeEvent } from '@react-three/fiber';
+import type { ReactNode } from 'react';
 import type { Finding } from '../../shared/types';
-import { SceneCanvas } from '../SceneCanvas';
-import { Floor, SceneLights, useDisposable } from '../common';
-import { OrbitRig } from '../controls';
-import { PALETTE } from '../palette';
-import { layoutFindingsRow, type FindingSlot } from './findingLayout';
 
-/**
- * Find the Butterfly: findings as bars along the release's ranking. Bar height is days added.
- * Red herrings stay visible but dim. Clicking a bar opens that finding in the list.
- */
-
-export interface FindingsScene3DProps {
+interface FindingsScene3DProps {
   findings: Finding[];
   selectedId: string;
   onSelect: (waitId: string) => void;
   fallback: ReactNode;
 }
 
-function FindingBar({ slot, selected, onSelect }: { slot: FindingSlot; selected: boolean; onSelect: (id: string) => void }) {
-  const color = slot.herring ? PALETTE.herring : slot.lead ? PALETTE.peach : PALETTE.lavender;
-  const bar = useDisposable(() => new BoxGeometry(0.62, slot.height, 0.62), [slot.height]);
-  const marker = useDisposable(() => new SphereGeometry(0.14, 18, 14), []);
-
-  return (
-    <group position={[slot.x, 0, slot.z]}>
-      <mesh
-        geometry={bar}
-        position={[0, slot.height / 2, 0]}
-        onClick={(event: ThreeEvent<MouseEvent>) => {
-          event.stopPropagation();
-          onSelect(slot.finding.waitId);
-        }}
-        onPointerOver={() => {
-          document.body.style.cursor = 'pointer';
-        }}
-        onPointerOut={() => {
-          document.body.style.cursor = '';
-        }}
-      >
-        <meshStandardMaterial
-          color={color}
-          emissive={selected ? color : '#000000'}
-          emissiveIntensity={selected ? 0.35 : 0}
-          roughness={0.45}
-          metalness={0.08}
-          transparent={slot.herring}
-          opacity={slot.herring ? 0.4 : 1}
-        />
-      </mesh>
-      {selected && (
-        <mesh geometry={marker} position={[0, slot.height + 0.4, 0]}>
-          <meshStandardMaterial color={PALETTE.peachSoft} emissive={PALETTE.peachSoft} emissiveIntensity={1} side={DoubleSide} />
-        </mesh>
-      )}
-    </group>
-  );
-}
-
+// Keep the event text and controls in the DOM, including during depth transitions.
 export default function FindingsScene3D({ findings, selectedId, onSelect, fallback }: FindingsScene3DProps) {
-  const slots = useMemo(() => layoutFindingsRow(findings), [findings]);
-  const span = Math.max(3, slots.length * 1.25);
-
+  const selected = Math.max(0, findings.findIndex(item => item.waitId === selectedId));
+  const active = findings[selected];
+  if (!active) return fallback;
   return (
-    <SceneCanvas
-      label="3D bar view of findings in rank order. Bar height is the days each wait added. Select a bar to open its finding."
-      height={280}
-      fallback={fallback}
-      cameraPosition={[0, 5.4, Math.max(9, span + 4)]}
-      fov={36}
-    >
-      <SceneLights />
-      <Floor radius={span / 2 + 1.6} />
-      {slots.map((slot) => (
-        <FindingBar key={slot.finding.waitId} slot={slot} selected={slot.finding.waitId === selectedId} onSelect={onSelect} />
-      ))}
-      <OrbitRig target={[0, 1.9, 0]} minDistance={4} maxDistance={Math.max(12, span * 2)} />
-    </SceneCanvas>
+    <section className="workbench causes">
+      <div className="work-copy">
+        <span className="work-caption">Day {active.day} · {active.kind.replaceAll('_', ' ')}</span>
+        <h2>{active.daysAdded > 0 ? <>{active.daysAdded} days <em>added</em></> : 'No delivery delay'}</h2>
+        <p>{active.headline}</p>
+        <div className="deck-nav">
+          <button type="button" disabled={!selected} onClick={() => onSelect(findings[selected - 1].waitId)} aria-label="Previous finding">←</button>
+          <span>{selected + 1} / {findings.length}</span>
+          <button type="button" disabled={selected === findings.length - 1} onClick={() => onSelect(findings[selected + 1].waitId)} aria-label="Next finding">→</button>
+        </div>
+      </div>
+      <div className="ticket-deck" aria-label="Ranked waits" role="group">
+        {findings.map((item, index) => {
+          const step = index - selected;
+          const offset = Math.sign(step) * Math.min(Math.abs(step), 2);
+          return (
+            <button
+              type="button"
+              key={item.waitId}
+              onClick={() => onSelect(item.waitId)}
+              aria-pressed={!step}
+              aria-label={item.headline}
+              tabIndex={Math.abs(step) > 2 ? -1 : 0}
+              className="evidence-ticket"
+              style={{
+                zIndex: findings.length - Math.abs(step),
+                visibility: Math.abs(step) > 2 ? 'hidden' : 'visible',
+                transform: `translate3d(${offset * 21}%, ${Math.abs(offset) * 3}%, ${-Math.abs(offset) * 90}px) rotateY(${offset * -13 - 9}deg) rotateZ(${offset * 7 - 4}deg)`,
+              }}
+            >
+              <span>Day {item.day} <b>#{item.rank}</b></span>
+              <strong>{item.kind.replaceAll('_', ' ')}</strong>
+              <small>{item.heldIssueKeys.join(' · ') || 'No downstream tickets'}</small>
+              <span>{item.daysAdded}d impact <b>{item.confidence}</b></span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }

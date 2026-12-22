@@ -27,9 +27,9 @@ import { prefersReducedMotion } from '../three/webgl';
  */
 
 const KIND_COLOR: Record<TimelinePointKind, string> = {
-  start: '#b9a5e8',
-  activity: '#8c7fb8',
-  milestone: '#d4c6f5',
+  start: '#7ac6ff',
+  activity: '#528fca',
+  milestone: '#addbff',
   risk: '#f4bfaf',
   finding: '#f4d9a0',
   ship: '#a8e6c4',
@@ -47,8 +47,8 @@ const BUTTERFLY_HEIGHT = 1.6;
 
 /** Camera sits in front of and above each point, so points read with perspective. */
 const CAMERA_OFFSET = new Vector3(1.2, 1.6, 6.2);
-const DURATION_MIN = 1.0;
-const DURATION_MAX = 2.4;
+const DURATION_MIN = 0.32;
+const DURATION_MAX = 1.1;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -311,7 +311,7 @@ function TrackLine({ points }: { points: TimelinePoint[] }) {
 
   return (
     <mesh geometry={geometry}>
-      <meshBasicMaterial color="#b9a5e8" transparent opacity={0.14} />
+      <meshBasicMaterial color="#7ac6ff" transparent opacity={0.14} />
     </mesh>
   );
 }
@@ -357,7 +357,7 @@ function Starfield() {
 
   return (
     <points geometry={geometry}>
-      <pointsMaterial color="#d4c6f5" size={0.07} sizeAttenuation transparent opacity={0.6} depthWrite={false} />
+      <pointsMaterial color="#addbff" size={0.07} sizeAttenuation transparent opacity={0.6} depthWrite={false} />
     </points>
   );
 }
@@ -389,12 +389,12 @@ export default function TimelineScene3D({
         fov={42}
         onContextLost={onContextLost}
       >
-        <fog attach="fog" args={['#171522', 14, 40]} />
+        <fog attach="fog" args={['#0c1c36', 14, 40]} />
         <ambientLight intensity={0.6} />
         <directionalLight position={[4, 6, 6]} intensity={0.7} color="#f4e9ff" />
         <pointLight position={active.position} intensity={8} distance={14} color="#f4bfaf" />
         <Starfield />
-        <gridHelper args={[60, 40, '#403650', '#2a2440']} position={[0, -2.2, -3]} />
+        <gridHelper args={[60, 40, '#244b75', '#192f4a']} position={[0, -2.2, -3]} />
         <TrackLine points={points} />
         <ChainTrack points={points} activeIndex={activeIndex} />
         <PointCloud points={points} activeIndex={activeIndex} onSelectPoint={onSelectPoint} />

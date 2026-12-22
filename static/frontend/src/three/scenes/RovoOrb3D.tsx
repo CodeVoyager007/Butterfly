@@ -30,7 +30,7 @@ function Orb({ busy, sourceCount }: { busy: boolean; sourceCount: number }) {
   const ring = useRef<Mesh>(null);
   const speed = useRef(0.35);
 
-  const sphere = useDisposable(() => new SphereGeometry(0.85, 40, 28), []);
+  const sphere = useDisposable(() => new SphereGeometry(0.76, 40, 28), []);
   const glow = useDisposable(() => new SphereGeometry(1.15, 32, 24), []);
   const satellite = useDisposable(() => new SphereGeometry(0.11, 16, 12), []);
   const ringGeo = useDisposable(() => new TorusGeometry(1.35, 0.012, 8, 120), []);
@@ -56,10 +56,10 @@ function Orb({ busy, sourceCount }: { busy: boolean; sourceCount: number }) {
   );
 
   useFrame((state, delta) => {
-    if (!animate) return;
+    if (!animate || !active) return;
     const t = state.clock.elapsedTime;
 
-    const target = busy ? 1.6 : 0.35;
+    const target = busy ? 1.6 : sourceCount ? 0.55 : 0.12;
     speed.current += (target - speed.current) * Math.min(1, delta * 3);
 
     if (orbit.current) orbit.current.rotation.y += speed.current * delta;
@@ -89,8 +89,8 @@ function Orb({ busy, sourceCount }: { busy: boolean; sourceCount: number }) {
     <group>
       <mesh ref={core} geometry={sphere}>
         <meshStandardMaterial
-          color={CORE}
-          emissive={CORE}
+          color="#205aaf"
+          emissive="#0c56ae"
           emissiveIntensity={busy ? 0.7 : 0.4}
           roughness={0.3}
           metalness={0.05}
@@ -106,6 +106,11 @@ function Orb({ busy, sourceCount }: { busy: boolean; sourceCount: number }) {
       </mesh>
 
       <group ref={orbit}>
+        {Array.from({ length: 9 }, (_, index) => (
+          <mesh key={index} geometry={ringGeo} scale={0.8} rotation={[index * 0.28, 0.58, 0.15]}>
+            <meshBasicMaterial color={index % 2 ? '#5abfff' : '#8df5ff'} transparent opacity={busy ? 0.95 : 0.55} />
+          </mesh>
+        ))}
         {satellites.map((angle, i) => (
           <mesh
             key={i}
@@ -121,7 +126,7 @@ function Orb({ busy, sourceCount }: { busy: boolean; sourceCount: number }) {
         ))}
       </group>
 
-      <MorphoButterfly3D path={morpho} animate={animate} baseSize={1.1} />
+      <MorphoButterfly3D path={morpho} animate={animate && active} baseSize={1.1} />
     </group>
   );
 }
@@ -134,9 +139,9 @@ export default function RovoOrb3D({ busy, sourceCount, fallback }: RovoOrb3DProp
           ? 'Rovo is answering. The orb is active.'
           : `Rovo is ready. ${sourceCount} sources in the last answer.`
       }
-      height={200}
+      height={170}
       fallback={fallback}
-      cameraPosition={[0, 0.4, 5.4]}
+      cameraPosition={[0, 1.4, 7.4]}
       fov={38}
     >
       <SceneLights accent={CORE} />

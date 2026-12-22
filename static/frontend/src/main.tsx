@@ -13,6 +13,8 @@ import "@fontsource/space-grotesk/500.css";
 import "@fontsource/space-grotesk/600.css";
 import "@fontsource/space-grotesk/700.css";
 import './styles.css';
+import './flight.css';
+import './workflows.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
