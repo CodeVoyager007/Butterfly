@@ -59,7 +59,7 @@ html, body, #root, .app-shell, .app-shell .main-area { background: var(--night);
 .cover-copy { padding: clamp(55px,9vh,140px) 0; }
 .edition { color: #bdcbd9; font: 500 14px var(--font-mono); gap: 15px; }
 .edition span { font: 400 13px var(--font-main); color: var(--muted); border-left: 1px solid #ffffff40; padding-left: 15px; }
-.cover h1 { margin: 26px 0 21px; font: 500 clamp(52px,6.65vw,107px)/1.03 var(--font-heading); letter-spacing: -.078em; text-wrap: balance; }
+.cover h1 { margin: 26px 0 21px; font: 500 clamp(52px,6.65vw,107px)/1.03 var(--font-heading); letter-spacing: -.052em; text-wrap: balance; }
 .cover h1 em { font: italic 400 1.09em/1 Georgia,serif; color: var(--aqua); letter-spacing: -.067em; }
 .projected h1 em { color: #80ead6; }
 .cover p { max-width: 440px; font-size: clamp(17px,1.45vw,21px); color: #b8c3d1; line-height: 1.58; letter-spacing: -.018em; }
@@ -114,7 +114,7 @@ html, body, #root, .app-shell, .app-shell .main-area { background: var(--night);
 .app-shell .live-timeline-stage { margin: 0; }
 .app-shell .live-timeline-card { margin-inline: 0; }
 .app-shell .settings-card .settings-card-heading { margin-bottom: 18px; }
-.app-shell .settings-card .settings-card-heading p, .app-shell .scenario-selector .field-label, .app-shell .evidence-footer, .app-shell .findings-list .section-title .pill, .app-shell .workbench + .findings-layout .finding-detail > h2 { display: none; }
+.app-shell .settings-card .settings-card-heading p, .app-shell .scenario-selector .field-label, .app-shell .evidence-footer, .app-shell .findings-list .section-title .pill { display: none; }
 .app-shell .publish-check { width: min(420px,90vw); background: #101923; border: 1px solid #344559; border-radius: 16px; padding: 26px; color: var(--paper); }
 .publish-check::backdrop { background: #000b; }
 .publish-check p { margin: 18px 0; font-size: 15px; }
@@ -153,3 +153,29 @@ html, body, #root, .app-shell, .app-shell .main-area { background: var(--night);
   .app-shell .settings-grid { gap: 10px; }
 }
 
+
+.overview.compact .cover { min-height: 490px; }
+.overview.compact .cover-copy { padding-block: 36px; }
+.overview.compact .dates { padding: 16px 0; }
+.overview.compact .release-notes { padding-top: 32px; }
+.overview.compact .release-notes .cause-line { padding-block: 15px; }
+.app-shell .panel .finding-row-content strong { line-height: 1.4; font-size: 16px; }
+.app-shell .panel .finding-detail h3 { font: 500 15px var(--font-main); }
+.app-shell .panel .finding-detail p, .app-shell .panel .scenario-step p { font-size: 15px; color: #bcc8d6; }
+.app-shell .panel .evidence-row strong { font-size: 16px; }
+.app-shell .panel .suggestions button { font-size: 16px; }
+.app-shell .panel .answer-area { padding: 16px 0; border: 0; background: none; }
+.app-shell .watch-preview { background: none; border: none; box-shadow: none; }
+.app-shell .release-notes .watch-preview button { padding: 10px 0; color: var(--aqua); }
+.app-shell .release-notes .waiting-map-panel { margin-bottom: 20px; padding: 15px; }
+.app-shell .panel .scenario-selector { background: transparent; padding: 0; border: 0; }
+.app-shell .page-content .release-picker-bar { position: static; margin: 18px 0; display: flex; flex-wrap: wrap; }
+.app-shell .page-content .release-picker-bar select { flex: 1; min-width: 125px; }
+.app-shell .page-content .release-picker-bar > div { display: none; }
+@media (max-width: 800px) {
+  .app-shell .mast-inner { gap: 0; }
+  .app-shell .review-stack { margin-bottom: 12px; }
+  .app-shell .retro-aside .approval-status { display: none; }
+  .app-shell .release-notes button.cause-line { gap: 8px; }
+  .cover h1 { font-size: clamp(42px,11vw,76px); }
+}

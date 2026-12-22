@@ -623,16 +623,17 @@ export function createBackendHandlers(deps: BackendDeps): BackendHandlers {
           return { answer: lines.join('\n'), sources };
         }
 
-        let release = versionMatch
-          ? releases.find((r) => releaseMatches(r, versionMatch))
+        const requested = versionMatch ?? versionFor(p);
+        let release = requested
+          ? releases.find((r) => releaseMatches(r, requested))
           : releases[0];
-        if (!release && versionMatch) {
-          release = await resolveRelease(projectKey, versionMatch);
+        if (!release && requested) {
+          release = await resolveRelease(projectKey, requested);
         }
         if (!release) {
           return {
-            answer: versionMatch
-              ? `I could not find release ${versionMatch} in project ${projectKey}.`
+            answer: requested
+              ? `I could not find release ${requested} in project ${projectKey}.`
               : `No releases were found for project ${projectKey}.`,
             sources: [],
           };

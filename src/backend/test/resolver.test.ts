@@ -323,6 +323,8 @@ describe('askRovo', () => {
     const { handlers } = setup();
     const notAnalysed = await handlers.askRovo({ question: 'Why did v2.3 slip?' });
     expect(notAnalysed.answer).toContain('has not analysed PAY v2.3');
+    const selected = await handlers.askRovo({ question: 'What was the blocker?', releaseId: 'v9.9' });
+    expect(selected.answer).toContain('could not find release v9.9');
     const missing = await handlers.askRovo({ question: 'Why did v9.9 slip?' });
     expect(missing.answer).toContain('could not find release v9.9');
   });

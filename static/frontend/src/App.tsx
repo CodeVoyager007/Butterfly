@@ -166,6 +166,15 @@ function plural(count: number, word: string) {
   return `${count} ${word}${count === 1 ? '' : 's'}`;
 }
 
+function shortWait(item: Finding) {
+  if (isDemo && item.waitId === 'wait:unanswered_question:Q1') return 'Refund approval question left unanswered';
+  if (item.kind === 'review_wait') {
+    const key = item.headline.match(/[A-Z]+-\d+/)?.[0];
+    if (key) return `${key} waited for review`;
+  }
+  return item.headline;
+}
+
 function waitLabel(analysis: AnalysisResult, waitId: string): string {
   const finding = analysis.findings.find((item) => item.waitId === waitId);
   if (finding) return finding.headline;
@@ -449,6 +458,13 @@ function App() {
       if (chosen?.name) payload.name = chosen.name;
 
       setSelectedRelease(releaseId);
+      setAnswer('');
+      setQuestion('');
+      setRovoSources([]);
+      setRovoError('');
+      setSourceEvent(undefined);
+      setTimeline(EMPTY_TIMELINE);
+      setAnalysis(EMPTY_ANALYSIS);
       setIsPlaying(false);
       setDay(0);
       setWhatIfResult(null);
@@ -457,13 +473,6 @@ function App() {
       setLoadingAnalysis(true);
 
       try {
-        const loadedTimeline = await callResolver<Timeline>('getTimeline', payload).catch(
-          () => undefined,
-        );
-        if (loadedTimeline && Array.isArray(loadedTimeline.events)) {
-          setTimeline(loadedTimeline);
-        }
-
         let result: AnalysisResult;
         try {
           result = await callResolver<AnalysisResult>('getReleaseAnalysis', payload);
@@ -476,6 +485,11 @@ function App() {
           throw new Error('Invalid release analysis response.');
         }
 
+        const loadedTimeline = await callResolver<Timeline>('getTimeline', payload);
+        if (!Array.isArray(loadedTimeline?.events) || !Array.isArray(loadedTimeline.initialIssues)) {
+          throw new Error('Could not load the release timeline.');
+        }
+        setTimeline(loadedTimeline);
         setAnalysis(result);
         setSelectedFinding(result.findings[0]?.waitId ?? '');
       } catch (error) {
@@ -614,8 +628,8 @@ function App() {
     'What should we improve next time?',
   ];
 
-  const askRovo = async () => {
-    const trimmedQuestion = question.trim();
+  const askRovo = async (prompt = question) => {
+    const trimmedQuestion = prompt.trim();
 
     if (!trimmedQuestion || busy) return;
 
@@ -641,6 +655,8 @@ function App() {
 
       const response = await invoke<RovoResponse>('askRovo', {
         question: trimmedQuestion,
+        releaseId: selectedRelease,
+        projectKey: release.projectKey,
       });
 
       if (
@@ -860,7 +876,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
               aria-label="Select release"
               value={selectedRelease}
               onChange={(event) => void changeRelease(event.target.value)}
-              disabled={loadingReleases || loadingAnalysis || releases.length === 0}
+              disabled={loadingReleases || loadingAnalysis || busy || whatIfLoading || approvalLoading || releases.length === 0}
             >
               {releases.length === 0 && (
                 <option value="">
@@ -879,17 +895,19 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
 
             <button
               className="button button-secondary"
-              onClick={() => void loadReleases()}
-              disabled={loadingReleases}
+              onClick={() => selectedRelease ? void changeRelease(selectedRelease, true) : void loadReleases()}
+              disabled={loadingReleases || loadingAnalysis || busy || whatIfLoading || approvalLoading}
               type="button"
             >
               {loadingReleases ? 'Loading...' : 'Refresh'}
             </button>
           </div>}
 
+          {analysisError && <div role="alert" className="inline-error">{analysisError}</div>}
           {releaseError && (
             <div className="inline-error" role="alert">
               <p>{releaseError}</p>
+              <button type="button" className="text-button" onClick={() => void changeRelease(selectedRelease, true)}>Retry</button>
             </div>
           )}
 
@@ -899,6 +917,9 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
             </div>
           )}
 
+          {!isDemo && !loadingAnalysis && !loadingReleases && !releaseError && !analysisError && releases.length === 0 &&
+            <p role="status">No releases found in this Jira project.</p>}
+          {(isDemo || (!loadingAnalysis && !releaseError && Boolean(release.versionId))) && <>
           {page === 'Dashboard' && (
             <Dashboard
               analysis={analysis}
@@ -1178,7 +1199,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                       <span className="eyebrow">{isDemo ? 'SAMPLE ANSWERS' : 'JIRA + CONFLUENCE'}</span>
                       <h2>Ask about {release.name}</h2>
                       <p>
-                        {isDemo ? 'Choose a question below, then press Ask Rovo.' : 'Trace answers to the original discussion.'}
+                        {isDemo ? 'Choose a question to see an example answer.' : 'Trace answers to the original discussion.'}
                       </p>
                     </div>
                   </div>
@@ -1196,6 +1217,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                           setAnswer('');
                           setRovoSources([]);
                           setRovoError('');
+                          if (isDemo) void askRovo(item);
                         }}
                         type="button"
                       >
@@ -1250,10 +1272,9 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                     ) : null}
                   </div>
 
-                  <div className="ask-box">
+                  {!isDemo && <div className="ask-box">
                     <input
                       value={question}
-                      readOnly={isDemo}
                       onChange={(event) => {
                         setQuestion(event.target.value);
                         setRovoError('');
@@ -1264,7 +1285,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                           void askRovo();
                         }
                       }}
-                      placeholder={isDemo ? 'Choose a sample question above' : 'Ask about delays, blockers, dependencies...'}
+                      placeholder="Ask about this release"
                       aria-label="Ask Rovo a question"
                     />
 
@@ -1276,7 +1297,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                     >
                       {busy ? 'Thinking…' : 'Ask Rovo'}
                     </button>
-                  </div>
+                  </div>}
 
                 </div>
 
@@ -1301,7 +1322,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                       <div className="evidence-row" key={item.waitId}>
                         <div className="evidence-icon" />
                         <div className="evidence-content">
-                          <strong>{item.headline}</strong>
+                          <strong>{shortWait(item)}</strong>
                           <div className="evidence-meta">
                             <span>
                               {item.sourceLinks?.length ?? 0} source links
@@ -1448,14 +1469,6 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                   {isDemo ? 'Copy the draft as Markdown. Publishing requires a connected Confluence workspace.' : 'Check the evidence before publishing.'}
                 </p>
 
-                <div className="check-row">
-                  <span>Evidence-linked finding</span>
-                </div>
-
-                <div className="check-row">
-                  <span>Release impact included</span>
-                </div>
-
                 <div className="approval-status">
                   <span className="eyebrow">PUBLICATION</span>
                   <strong>
@@ -1575,6 +1588,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
             </section>
           )}
 
+          </>}
         </div>
       </main>
     </div>
@@ -1652,9 +1666,7 @@ function Dashboard({
         {findings.map(item => (
           <button key={item.waitId} type="button" className="cause-line" onClick={() => onFindingSelect(item.waitId)}>
             <time>Day {item.day}</time>
-            <strong>{isDemo && item.waitId === 'wait:unanswered_question:Q1'
-              ? 'Refund approval question left unanswered'
-              : item.kind === 'review_wait' ? `${item.headline.match(/[A-Z]+-\d+/)?.[0] ?? 'Ticket'} waiting for review` : item.headline}</strong>
+            <strong>{shortWait(item)}</strong>
             <span>{item.daysAdded ? '+' + item.daysAdded + ' days' : 'No delay'}</span><b>↗</b>
           </button>
         ))}
@@ -1928,7 +1940,7 @@ function IntelligenceHero({
         <p>{projected
           ? `Resolving this on day ${finding?.day} could have saved ${fmtDays(saving)} days and moved delivery to ${shipDate}.`
           : refunds
-            ? 'Four tickets waited six days for one answer. Did refunds need manager approval?'
+            ? 'Four tickets stalled for six days over one question. Did refunds need manager approval?'
             : finding?.headline ?? 'Choose a release to see its history.'}</p>
         <div className="cover-actions">
           <button type="button" onClick={onRewind}><i aria-hidden="true" /> Replay release</button>
@@ -1943,7 +1955,7 @@ function IntelligenceHero({
         <div><dt>Release start</dt><dd>{formatShortDate(release.startDate)}</dd></div>
         <div><dt>Target date</dt><dd>{formatShortDate(release.plannedEndDate)}</dd></div>
         <div><dt>{projected ? 'Projected' : 'Shipped'}</dt><dd>{shipDate}</dd></div>
-        <div><dt>Time recoverable</dt><dd>{finding ? fmtDays(saving) + ' days' : '—'}</dd></div>
+        <div><dt>Possible saving</dt><dd>{finding ? fmtDays(saving) + ' days' : '—'}</dd></div>
       </dl>
     </section>
   );
@@ -2008,7 +2020,7 @@ function Findings({
             </div>
 
             <div className="finding-row-content">
-              <strong>{item.headline}</strong>
+              <strong>{shortWait(item)}</strong>
               <span>
                 {humanize(item.kind)} · Day {Math.floor(item.day)}
               </span>
@@ -2040,28 +2052,8 @@ function Findings({
 
       {active && (
         <div className="panel finding-detail">
-          <span className="eyebrow">
-            FINDING #{active.rank} · DAY {Math.floor(active.day)}
-          </span>
-
-          <h2>{active.headline}</h2>
+          <h2>Impact</h2>
           <p>{active.explanation}</p>
-
-          <div className="detail-stats">
-            <div>
-              <strong>{fmtDays(active.daysAdded)}d</strong>
-              <small>Days added</small>
-            </div>
-            <div>
-              <strong>{fmtDays(active.daysSavedIfFixed)}d</strong>
-              <small>Potential savings</small>
-            </div>
-            <div>
-              <strong>{active.heldIssueKeys?.length ?? 0}</strong>
-              <small>Held tickets</small>
-            </div>
-          </div>
-
           <h3>Held issues</h3>
 
           <div className="ticket-chips">
@@ -2199,7 +2191,7 @@ function WhatIf({
             >
               {findings.map((item) => (
                 <option value={item.waitId} key={item.waitId}>
-                  {item.headline}
+                  Day {item.day} · {shortWait(item)}
                 </option>
               ))}
             </select>
@@ -2265,12 +2257,6 @@ function WhatIf({
                 </div>
                 <span className="result-caption">Downstream issues</span>
               </div>
-            </div>
-          )}
-
-          {!result && !loading && !error && (
-            <div className="scenario-footnote">
-              Choose a wait to estimate the time saved.
             </div>
           )}
 
