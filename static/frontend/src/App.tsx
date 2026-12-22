@@ -1,8 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import timelineFixture from '../../../src/shared/mock/v2.3-timeline.json';
-import analysisFixture from '../../../src/shared/mock/v2.3-analysis.expected.json';
-import warningsFixture from '../../../src/shared/mock/warnings.mock.json';
+import timelineFixture from './shared/mock/v2.3-timeline.json';
+import analysisFixture from './shared/mock/v2.3-analysis.expected.json';
+import warningsFixture from './shared/mock/warnings.mock.json';
+import { LiveTimeline } from './timeline/LiveTimeline';
+import { FallbackText, SceneSuspense, SilentSceneSuspense } from './three/SceneSuspense';
+import { ReviewStack } from './ReviewStack';
+import { networkKeysFor } from './timeline/heroCards';
+import { DashboardField } from './three/DashboardField';
+import { setDashboardHover } from './three/dashboardScene';
+import HeroButterfly from './three/scenes/HeroButterfly';
+import MiniTimeline3D from './three/scenes/MiniTimeline3D';
+import {
+  BoardScene3D,
+  DashboardScene3D,
+  FindingsScene3D,
+  RovoOrb3D,
+  SettingsScene3D,
+  WatchScene3D,
+  WhatIfScene3D,
+} from './three';
 
 import type {
   AnalysisResult,
@@ -10,7 +27,7 @@ import type {
   IssueSnapshot,
   Timeline,
   WatchWarning,
-} from '../../../src/shared/types';
+} from './shared/types';
 
 type Page =
   | 'Dashboard'
@@ -32,7 +49,7 @@ type RovoResponse = {
 };
 
 type ReleaseOption = {
-  id: string;
+  versionId: string;
   projectKey: string;
   name: string;
   status?: string;
@@ -58,6 +75,11 @@ type ApprovalResult = {
 
 type ResolverResponse<T> =
   | T
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      error: { code?: string; message?: string } | string;
+    }
   | {
       success?: boolean;
       data?: T;
@@ -83,9 +105,34 @@ type WaitView = {
   locationPageId?: string;
 };
 
-const timeline = timelineFixture as Timeline;
-const initialAnalysis = analysisFixture as AnalysisResult;
-const initialWarnings = warningsFixture as WatchWarning[];
+// The standalone demo uses fixtures. The Forge build uses connected data by default.
+const isDemo = import.meta.env.DEV || import.meta.env.MODE === 'demo' || import.meta.env.VITE_DEMO_DATA === 'true';
+
+const EMPTY_TIMELINE = { events: [], initialIssues: [] } as unknown as Timeline;
+
+const EMPTY_ANALYSIS = {
+  algorithmVersion: '—',
+  release: {
+    projectKey: '—',
+    name: 'No release loaded',
+    daysLate: 0,
+    startDate: null,
+    plannedEndDate: null,
+    actualEndDate: null,
+  },
+  findings: [],
+  waitingMap: { waits: [], edges: [], criticalPath: [] },
+} as unknown as AnalysisResult;
+
+const timeline = (isDemo ? timelineFixture : EMPTY_TIMELINE) as Timeline;
+// The fixture stores whole days. Use the release timestamps for fractional scenarios.
+const demoDelay = (Date.parse(analysisFixture.release.actualEndDate) -
+  Date.parse(analysisFixture.release.plannedEndDate)) / 86_400_000;
+const initialAnalysis = (isDemo ? {
+  ...analysisFixture,
+  release: { ...analysisFixture.release, daysLate: demoDelay },
+} : EMPTY_ANALYSIS) as AnalysisResult;
+const initialWarnings = (isDemo ? warningsFixture : []) as WatchWarning[];
 
 const nav: { label: Page; group: string }[] = [
   { label: 'Dashboard', group: 'WORKSPACE' },
@@ -165,6 +212,21 @@ async function callResolver<T>(
   resolverName: string,
   payload: Record<string, unknown> = {},
 ): Promise<T> {
+  if (isDemo) {
+    if (resolverName === 'listReleases') return [initialAnalysis.release] as T;
+    if (resolverName === 'getIssueWarnings') return initialWarnings as T;
+    if (resolverName === 'dismissWarning') return undefined as T;
+    if (resolverName === 'getWhatIf') {
+      const wait = initialAnalysis.findings.find(item => item.waitId === payload.waitId);
+      if (!wait) throw new Error('Choose a wait from this release.');
+      return {
+        daysSaved: wait.daysSavedIfFixed,
+        affectedIssues: wait.heldIssueKeys,
+        explanation: wait.explanation,
+        sourceLinks: wait.sourceLinks,
+      } as T;
+    }
+  }
   const invoke = await getForgeInvoke();
 
   const response = await invoke<ResolverResponse<T>>(
@@ -174,6 +236,16 @@ async function callResolver<T>(
 
   if (response == null) {
     throw new Error(`${resolverName} returned an empty response.`);
+  }
+
+  if (typeof response === 'object' && 'ok' in response) {
+    if (response.ok === true) return response.data as T;
+    const failure = response.error;
+    throw new Error(
+      typeof failure === 'string'
+        ? failure
+        : failure?.message || 'Resolver request failed.',
+    );
   }
 
   if (typeof response === 'object') {
@@ -208,6 +280,7 @@ function App() {
     initialAnalysis.findings[0]?.waitId ?? '',
   );
 
+  const [sourceEvent, setSourceEvent] = useState<string>();
   const [day, setDay] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playSpeed, setPlaySpeed] = useState(1);
@@ -235,6 +308,7 @@ function App() {
     initialWarnings as WarningRecord[],
   );
   const [watchLoading, setWatchLoading] = useState(false);
+  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [watchError, setWatchError] = useState('');
 
   const [approvalLoading, setApprovalLoading] = useState(false);
@@ -243,6 +317,25 @@ function App() {
 
   const [compact, setCompact] = useState(false);
   const [retroCopied, setRetroCopied] = useState(false);
+  useEffect(() => {
+    if (!retroCopied) return;
+    const timer = window.setTimeout(() => setRetroCopied(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [retroCopied]);
+
+  useEffect(() => {
+    setWhatIfResult(null);
+    setWhatIfError('');
+  }, [selectedFinding]);
+
+  useEffect(() => {
+    if (page !== 'Rewind') {
+      setSourceEvent(undefined);
+      setIsPlaying(false);
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    document.querySelector('.main-area')?.scrollTo(0, 0);
+  }, [page]);
 
   const release = analysis.release;
 
@@ -257,11 +350,11 @@ function App() {
 
   const maxDay = Math.max(
     1,
-    Math.ceil(Math.max(0, ...timeline.events.map((event) => event.day))),
+    ...timeline.events.map(event => event.day),
   );
 
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!isPlaying || page !== 'Rewind') return;
 
     if (day >= maxDay) {
       setIsPlaying(false);
@@ -269,11 +362,11 @@ function App() {
     }
 
     const timer = window.setTimeout(() => {
-      setDay((current) => Math.min(current + 1, maxDay));
+      setDay((current) => Math.min(Math.floor(current) + 1, maxDay));
     }, 1200 / playSpeed);
 
     return () => window.clearTimeout(timer);
-  }, [isPlaying, day, maxDay, playSpeed]);
+  }, [isPlaying, day, maxDay, playSpeed, page]);
 
   const loadReleases = useCallback(async () => {
     setAnalysisError('');
@@ -293,9 +386,9 @@ function App() {
 
       if (result.length > 0) {
         setSelectedRelease((current) =>
-          current && result.some((item) => item.id === current)
+          current && result.some((item) => item.versionId === current)
             ? current
-            : result[0].id,
+            : result[0].versionId,
         );
       }
     } catch (error) {
@@ -360,6 +453,15 @@ function App() {
       .forEach((event) => {
         if (!event.issueKey) return;
 
+        if (event.type === 'issue_created' && !current.has(event.issueKey)) {
+          current.set(event.issueKey, {
+            issueKey: event.issueKey,
+            summary: event.text || event.issueKey,
+            issueType: 'Issue',
+            status: 'To Do',
+            url: event.url,
+          });
+        }
         const issue = current.get(event.issueKey);
         if (!issue) return;
 
@@ -394,7 +496,7 @@ function App() {
 
   const runWhatIf = async () => {
     if (!finding) {
-      setWhatIfError('No eligible finding is available.');
+      setWhatIfError('No finding is available.');
       return;
     }
 
@@ -430,6 +532,17 @@ function App() {
 
   const openSource = (url: string) => {
     if (!url?.trim()) return;
+    if (isDemo) {
+      const match = analysis.findings.find(item => item.sourceLinks.some(link => link.url === url));
+      if (match) {
+        setIsPlaying(false);
+        const event = timeline.events.find(item => item.url === url);
+        setSourceEvent(event?.id);
+        setDay(event?.day ?? match.day);
+        setPage('Rewind');
+      }
+      return;
+    }
 
     const resolved = url.replace('{{SITE}}', '');
 
@@ -443,6 +556,12 @@ function App() {
     });
   };
 
+  const prompts = [
+    `Why did ${release.name} slip?`,
+    'What was the biggest blocker?',
+    'What should we improve next time?',
+  ];
+
   const askRovo = async () => {
     const trimmedQuestion = question.trim();
 
@@ -454,6 +573,18 @@ function App() {
     setRovoError('');
 
     try {
+      if (isDemo) {
+        const example = prompts.indexOf(trimmedQuestion);
+        const lead = analysis.findings[0];
+        const responses = [
+          `The release was ${release.daysLate} days late. ${lead.headline}`,
+          `${lead.headline} Resolving it immediately could have saved ${lead.daysSavedIfFixed} days.`,
+          'Assign a decision owner when a refund question is raised. Record the answer in the Payments spec so the integration team can work from it.',
+        ];
+        setAnswer(responses[example] ?? 'Choose a sample question to explore this demo release.');
+        setRovoSources(example < 0 ? [] : lead.sourceLinks);
+        return;
+      }
       const invoke = await getForgeInvoke();
 
       const response = await invoke<RovoResponse>('askRovo', {
@@ -500,7 +631,7 @@ function App() {
         throw new Error('Invalid warnings response.');
       }
 
-      setWatchWarnings(result as WarningRecord[]);
+      setWatchWarnings(result.filter(item => !dismissedIds.includes(item.id)));
     } catch (error) {
       setWatchError(
         error instanceof Error
@@ -510,7 +641,7 @@ function App() {
     } finally {
       setWatchLoading(false);
     }
-  }, [watchEnabled, selectedRelease, release.projectKey]);
+  }, [watchEnabled, selectedRelease, release.projectKey, dismissedIds]);
 
   useEffect(() => {
     if (watchEnabled) {
@@ -530,6 +661,7 @@ function App() {
         releaseId: selectedRelease,
       });
 
+      if (isDemo) setDismissedIds(current => [...current, warning.id]);
       setWatchWarnings((current) =>
         current.filter((item) => item.id !== warning.id),
       );
@@ -546,7 +678,11 @@ function App() {
 
   const evidenceLines =
     (topFinding?.sourceLinks ?? [])
-      .map((link) => `- ${link.label}: ${link.url}`)
+      .map(link => {
+        if (!isDemo) return `- [${link.label}](${link.url})`;
+        const event = timeline.events.find(item => item.url === link.url);
+        return event ? `- Day ${event.day} · ${link.label}` : `- ${link.label}`;
+      })
       .join('\n') || 'No source links.';
 
   const retroText = `# Release retrospective — ${release.projectKey} / ${release.name}
@@ -605,6 +741,8 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
     }
   };
 
+  const [expandedColumns, setExpandedColumns] = useState<string[]>([]);
+
   const restartReplay = () => {
     setIsPlaying(false);
     setDay(0);
@@ -624,10 +762,10 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
   const releaseLabel = `${release.projectKey} / ${release.name}`;
 
   return (
-    <div className={`app-shell ${compact ? 'compact' : ''}`}>
+    <div className={`app-shell ${page === 'Dashboard' ? 'overview' : ''} ${compact ? 'compact' : ''}`}>
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark">B</div>
+          <div className="wing-mark" aria-hidden="true"><i /><i /></div>
           <div>
             <strong>Butterfly</strong>
             <span>RELEASE INTELLIGENCE</span>
@@ -635,10 +773,10 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
         </div>
 
         <div className="workspace-switch">
-          <div className="workspace-avatar">P</div>
+          <div className="workspace-avatar">{release.projectKey.slice(0, 1)}</div>
           <div>
-            <strong>Payments team</strong>
-            <span>PAY · Jira workspace</span>
+            <strong>{release.projectKey} project</strong>
+            <span>Jira project</span>
           </div>
           <span className="chevron" />
         </div>
@@ -670,16 +808,20 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
         <div className="sidebar-bottom">
           <div className="connection">
             <span className="pulse" />
-            Connected to Jira
+            {isDemo ? 'Demo workspace' : releaseError
+              ? 'Jira connection issue'
+              : releases.length > 0
+                ? 'Connected to Jira'
+                : 'Connecting to Jira…'}
           </div>
 
           <div className="profile">
-            <div className="profile-avatar">S</div>
+            <div className="profile-avatar">B</div>
             <div>
-              <strong>Sadaqat</strong>
-              <span>Frontend lead</span>
+              <strong>Butterfly</strong>
+              <span>Release analysis</span>
             </div>
-            <span className="more" />
+
           </div>
         </div>
       </aside>
@@ -694,54 +836,32 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
 
           <div className="top-actions">
             <span className="sync">
-              <i /> Synced just now
+              <i />{' '}
+              {analysisError
+                ? 'Analysis failed'
+                : loadingAnalysis
+                  ? 'Syncing…'
+                  : 'Analysis loaded'}
             </span>
 
-          <button className="icon-button" aria-label="Notifications" type="button">
-           ✦
-          <i className="notification-dot" />
-          </button>
-
-            <div className="top-avatar">S</div>
+            <button className="top-avatar" aria-label="Workspace settings" onClick={() => setPage('Settings & Help')}>B</button>
           </div>
         </header>
 
         <div className="page-content">
-          <div className="page-heading">
+          {page !== 'Dashboard' && <div className="page-heading">
             <div>
-              <div className="eyebrow">
-                RELEASE INTELLIGENCE <span>·</span> {release.projectKey}
-              </div>
 
-              <h1>
-                {page === 'Dashboard'
-                  ? 'Find the Butterfly. Ship Earlier.'
-                  : page}
-              </h1>
+
+              <h1>{page}</h1>
 
               <p>{pageDescription(page)}</p>
             </div>
 
-            <div className="heading-actions">
-              <button
-                className="button button-secondary"
-                onClick={() => setPage('Rewind')}
-                type="button"
-              >
-                Rewind release
-              </button>
+            <span className="work-caption">{isDemo ? 'Demo · ' : ''}{releaseLabel}</span>
+          </div>}
 
-              <button
-                className="button button-primary"
-                onClick={() => setPage('Find the Butterfly')}
-                type="button"
-              >
-                View insights
-              </button>
-            </div>
-          </div>
-
-          <div className="release-picker-bar">
+          {!isDemo && <div className="release-picker-bar">
             <div>
               <span className="eyebrow">ACTIVE RELEASE</span>
               <strong>{releaseLabel}</strong>
@@ -762,7 +882,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
               )}
 
               {releases.map((item) => (
-                <option key={item.id} value={item.id}>
+                <option key={item.versionId} value={item.versionId}>
                   {item.projectKey} · {item.name}
                 </option>
               ))}
@@ -776,7 +896,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
             >
               {loadingReleases ? 'Loading...' : 'Refresh'}
             </button>
-          </div>
+          </div>}
 
           {releaseError && (
             <div className="inline-error" role="alert">
@@ -790,7 +910,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
             </div>
           )}
 
-          <div style={{ display: page === 'Dashboard' ? 'block' : 'none' }}>
+          {page === 'Dashboard' && (
             <Dashboard
               analysis={analysis}
               release={release}
@@ -813,18 +933,22 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
               }}
               onDismissWarning={dismissWarning}
             />
-          </div>
+          )}
 
           {page === 'Rewind' && (
             <section className="panel rewind-panel">
-              <div className="section-title">
-                <div>
-                  <h2>Release timeline</h2>
-                  <p>Replay the release, one day at a time.</p>
-                </div>
-
-                <span className="pill pill-neutral">{releaseLabel}</span>
-              </div>
+              <LiveTimeline
+                initialEventId={sourceEvent}
+                timeline={timeline}
+                analysis={analysis}
+                day={day}
+                maxDay={maxDay}
+                sourceLabel={isDemo ? 'Demo data' : 'Live data'}
+                onSelectDay={(next) => {
+                  setIsPlaying(false);
+                  setDay(next);
+                }}
+              />
 
               <div className="timeline-toolbar">
                 <span>
@@ -880,7 +1004,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                 type="range"
                 min={0}
                 max={maxDay}
-                step={1}
+                step={0.1}
                 value={day}
                 onChange={(event) => {
                   setIsPlaying(false);
@@ -908,7 +1032,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                   </span>
                 </div>
 
-                <div className="event-replay-list">
+                <div className="event-replay-list" key={day}>
                   {visibleEvents
                     .slice()
                     .reverse()
@@ -959,6 +1083,17 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                 </span>
               </div>
 
+              <SceneSuspense>
+                <BoardScene3D
+                  columns={grouped.map((column) => ({
+                    name: column.status,
+                    count: column.issues.length,
+                  }))}
+                  day={day}
+                  fallback={<FallbackText>Board columns are listed below.</FallbackText>}
+                />
+              </SceneSuspense>
+
               <div className="board-grid">
                 {grouped.map((column) => (
                   <div className="board-column" key={column.status}>
@@ -967,7 +1102,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                       <b>{column.issues.length}</b>
                     </div>
 
-                    {column.issues.slice(0, 7).map((issue) => (
+                    {column.issues.slice(0, expandedColumns.includes(column.status) ? undefined : 7).map((issue) => (
                       <div className="issue-card" key={issue.issueKey}>
                         <span>{issue.issueKey}</span>
                         <p>{issue.summary}</p>
@@ -978,9 +1113,13 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                     ))}
 
                     {column.issues.length > 7 && (
-                      <div className="more-issues">
-                        + {column.issues.length - 7} more issues
-                      </div>
+                      <button type="button" className="more-issues"
+                        aria-expanded={expandedColumns.includes(column.status)}
+                        onClick={() => setExpandedColumns(current => current.includes(column.status)
+                          ? current.filter(status => status !== column.status)
+                          : [...current, column.status])}>
+                        {expandedColumns.includes(column.status) ? 'Show fewer' : `Show ${column.issues.length - 7} more issues`}
+                      </button>
                     )}
 
                     {column.issues.length === 0 && (
@@ -1013,6 +1152,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
           {page === 'What If' && (
             <WhatIf
               releaseLabel={releaseLabel}
+              daysLate={analysis.release.daysLate}
               findings={analysis.findings}
               selected={finding}
               finding={finding}
@@ -1030,13 +1170,21 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
               <div className="rovo-layout">
                 <div className="panel rovo-chat">
                   <div className="rovo-hero">
-                    <div className="rovo-orb">b</div>
+                    <div className="rovo-orb-scene">
+                      <SceneSuspense>
+                        <RovoOrb3D
+                          busy={busy}
+                          sourceCount={rovoSources.length}
+                          fallback={<div className="rovo-still" aria-hidden="true" />}
+                        />
+                      </SceneSuspense>
+                    </div>
 
                     <div>
-                      <span className="eyebrow">BUTTERFLY INTELLIGENCE</span>
-                      <h2>Ask Rovo about your release</h2>
+                      <span className="eyebrow">{isDemo ? 'SAMPLE ANSWERS' : 'JIRA + CONFLUENCE'}</span>
+                      <h2>Ask about {release.name}</h2>
                       <p>
-                        Get answers grounded in Jira and Confluence evidence.
+                        {isDemo ? 'Choose a question below, then press Ask Rovo.' : 'Trace answers to the original discussion.'}
                       </p>
                     </div>
                   </div>
@@ -1044,18 +1192,15 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                   <div className="rovo-divider" />
 
                   <div className="suggestions">
-                    <span className="suggestion-label">TRY ASKING</span>
 
-                    {[
-                      'Why did v2.3 slip?',
-                      'What was the biggest blocker?',
-                      'What should we improve next time?',
-                    ].map((item) => (
+                    {prompts.map((item) => (
                       <button
                         key={item}
                         className={`button button-primary ask-rovo-btn ${busy ? 'is-busy' : ''}`}
                         onClick={() => {
                           setQuestion(item);
+                          setAnswer('');
+                          setRovoSources([]);
                           setRovoError('');
                         }}
                         type="button"
@@ -1065,17 +1210,13 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                     ))}
                   </div>
 
-                  <div className="answer-area" aria-live="polite">
+                  <div className="answer-area" hidden={!answer && !busy && !rovoError} aria-live="polite">
                     {busy ? (
-                    <div className="empty-answer">
-                      <strong>Your release assistant is ready.</strong>
-                      <p>Ask about blockers, delays and dependencies in your release history.</p>
-                      <ul className="rovo-hints">
-                      <li>Which wait held the most tickets?</li>
-                      <li>Which review sat idle the longest?</li>
-                      <li>Was any decision made only in a comment?</li>
-                  </ul>
-              </div>
+                      <div className="empty-answer is-loading" role="status">
+                        <span className="loading-dot" aria-hidden="true" />
+                        <strong>Rovo is reading this release…</strong>
+                        <p>Answers come from the release history and its findings.</p>
+                      </div>
                     ) : rovoError ? (
                       <div className="empty-answer">
                         <div className="empty-answer-icon" />
@@ -1089,7 +1230,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                         <p>{answer}</p>
 
                         <span className="pill pill-purple">
-                          Resolver response
+                          {isDemo ? 'Demo answer' : 'Rovo answer'}
                         </span>
 
                         {rovoSources.length > 0 ? (
@@ -1102,31 +1243,23 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                             >
                               <div>
                                 <strong>{link.label}</strong>
-                                <small>{link.url}</small>
+                                {!isDemo && <small>{link.url}</small>}
                               </div>
                             </button>
                           ))
                         ) : (
                           <div className="replay-empty">
-                            Rovo returned no source links for this answer.
+                            {isDemo ? 'Sample answers cover the three questions above.' : 'Rovo returned no source links for this answer.'}
                           </div>
                         )}
                       </>
-                    ) : (
-                      <div className="empty-answer">
-                        <div className="empty-answer-icon" />
-                        <strong>Your release assistant is ready.</strong>
-                        <p>
-                          Ask about blockers delays and dependencies in your
-                          release history.
-                        </p>
-                      </div>
-                    )}
+                    ) : null}
                   </div>
 
                   <div className="ask-box">
                     <input
                       value={question}
+                      readOnly={isDemo}
                       onChange={(event) => {
                         setQuestion(event.target.value);
                         setRovoError('');
@@ -1137,7 +1270,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                           void askRovo();
                         }
                       }}
-                      placeholder="Ask about delays, blockers, dependencies..."
+                      placeholder={isDemo ? 'Choose a sample question above' : 'Ask about delays, blockers, dependencies...'}
                       aria-label="Ask Rovo a question"
                     />
 
@@ -1151,16 +1284,13 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                     </button>
                   </div>
 
-                  <div className="rovo-security-note">
-                    Answers are displayed only when returned by the connected
-                    Rovo resolver.
-                  </div>
+
                 </div>
 
                 <div className="panel evidence-panel">
                   <div className="evidence-heading">
                     <div>
-                      <span className="eyebrow">KNOWLEDGE CONTEXT</span>
+
                       <h3>Available evidence</h3>
                     </div>
 
@@ -1244,9 +1374,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                     {release.projectKey} · RELEASE {release.name}
                   </div>
 
-                  <h2>Release retrospective</h2>
-
-                  <h3>What happened</h3>
+                  <h3 id="draft-0">What happened</h3>
                   <p>
                     The release shipped <strong>{release.daysLate} days</strong>{' '}
                     after its planned date.
@@ -1255,7 +1383,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                   <h3>Biggest contributing wait</h3>
                   <p>{topFinding?.headline ?? 'No finding available.'}</p>
 
-                  <h3>Evidence</h3>
+                  <h3 id="draft-1">Evidence</h3>
 
                   {(topFinding?.sourceLinks ?? []).map((link) => (
                     <button
@@ -1266,12 +1394,12 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                     >
                       <div>
                         <strong>{link.label}</strong>
-                        <small>{link.url}</small>
+                        {!isDemo && <small>{link.url}</small>}
                       </div>
                     </button>
                   ))}
 
-                  <h3>Improvement</h3>
+                  <h3 id="draft-2">Improvement</h3>
                   <p>
                     Assign a backup reviewer and ensure spec questions are
                     answered in the source of truth.
@@ -1290,12 +1418,12 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                   <button
                     className="button button-primary"
                     onClick={() => void requestApproval()}
-                    disabled={approvalLoading}
+                    disabled={isDemo || approvalLoading}
                     type="button"
                   >
                     {approvalLoading
                       ? 'Submitting...'
-                      : 'Request Confluence approval'}
+                      : isDemo ? 'Approval requires Confluence' : 'Request Confluence approval'}
                   </button>
                 </div>
 
@@ -1313,10 +1441,10 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
               </div>
 
               <aside className="panel retro-aside">
-                <h3>Before publishing</h3>
+                <ReviewStack copied={retroCopied} submitted={Boolean(approvalMessage)} sources={topFinding?.sourceLinks.length ?? 0} />
+                <h3>{isDemo ? 'Review the draft' : 'Before publishing'}</h3>
                 <p>
-                  Butterfly never publishes a retrospective without human
-                  approval.
+                  {isDemo ? 'Copy the draft as Markdown. Publishing requires a connected Confluence workspace.' : 'Review the evidence before requesting approval.'}
                 </p>
 
                 <div className="check-row">
@@ -1327,9 +1455,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                   <span>Release impact included</span>
                 </div>
 
-                <div className="check-row">
-                  <span>Human review and approval</span>
-                </div>
+
 
                 <div className="approval-status">
                   <span className="eyebrow">APPROVAL STATUS</span>
@@ -1338,7 +1464,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                       ? 'Submitting'
                       : approvalMessage
                         ? 'Request submitted'
-                        : 'Awaiting submission'}
+                        : isDemo ? 'Demo draft' : 'Awaiting submission'}
                   </strong>
                 </div>
               </aside>
@@ -1347,41 +1473,22 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
 
           {page === 'Settings & Help' && (
             <section className="settings-page">
-              <div className="settings-hero panel">
-                <div className="settings-hero-content">
-                  <span className="eyebrow">WORKSPACE CONFIGURATION</span>
-
-                  <h2>
-                    Make Butterfly <span>yours.</span>
-                  </h2>
-
-                  <p>
-                    Fine-tune your release intelligence experience and manage
-                    your connected workspace.
-                  </p>
+              <section className="workbench preferences">
+                <div className="work-copy">
+                  <span className="work-caption">Dashboard preview</span>
+                  <h2>{compact ? 'Compact' : 'Standard'} spacing</h2>
+                  <p>{watchEnabled ? 'Watch alerts appear when a wait repeats.' : 'Watch alerts are off for this session.'}</p>
                 </div>
-
-                <div className="settings-hero-tag">
-                  <span /> WORKSPACE ACTIVE
-                </div>
-              </div>
-
-              <div className="settings-section-heading">
-                <div>
-                  <span className="eyebrow">PREFERENCES</span>
-                  <h2>Workspace preferences</h2>
-                  <p>Control how Butterfly presents release intelligence.</p>
-                </div>
-
-                <span className="pill pill-purple">PERSONAL SETTINGS</span>
-              </div>
-
+                <SceneSuspense>
+                  <SettingsScene3D compact={compact} watching={watchEnabled} fallback={null} />
+                </SceneSuspense>
+              </section>
               <div className="settings-grid">
                 <div className="panel settings-card">
                   <div className="settings-card-heading">
                     <div>
-                      <h3>Intelligence experience</h3>
-                      <p>Customize your monitoring experience.</p>
+                      <h3>Dashboard controls</h3>
+                      <p>Changes apply to this session.</p>
                     </div>
                   </div>
 
@@ -1405,11 +1512,11 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                 <div className="panel settings-card">
                   <div className="settings-card-heading">
                     <div>
-                      <h3>Connected workspace</h3>
-                      <p>Your active release intelligence environment.</p>
+                      <h3>Workspace</h3>
+                      <p>Current project and data source.</p>
                     </div>
                     <span className="connection-badge">
-                      <i /> CONNECTED
+                      <i /> {isDemo ? 'DEMO' : 'CONNECTED'}
                     </span>
                   </div>
 
@@ -1425,7 +1532,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
                     <div className="settings-info-row">
                       <span>Data source</span>
                       <strong>
-                        <i className="status-dot" /> Jira + Confluence
+                        <i className="status-dot" /> {isDemo ? 'Demo history' : 'Jira + Confluence'}
                       </strong>
                     </div>
                     <div className="settings-info-row">
@@ -1471,7 +1578,7 @@ Assign a backup reviewer and ensure spec questions are answered in the source of
 
           <footer className="footer">
             <span>
-              Butterfly <b>·</b> Find the Butterfly. Ship Earlier.
+              Butterfly
             </span>
             <span>{releaseLabel}</span>
           </footer>
@@ -1486,17 +1593,17 @@ function pageDescription(page: Page) {
     Dashboard:
       'Uncover what slowed your release down and what to change next time.',
     Rewind:
-      'Step through the release history and see exactly when work stopped moving.',
+      'Replay the board or jump to a specific decision.',
     'Find the Butterfly':
-      'Ranked causes, waiting dependencies and the evidence behind every insight.',
+      'Compare each wait and follow the evidence back to the timeline.',
     'What If':
-      'Explore how much earlier the release could have shipped if a wait was removed.',
+      'Compare the original delivery date with a release after removing one wait.',
     'Rovo Agent':
-      'Ask questions about your release and get evidence-backed answers.',
+      'Follow each answer back to the release history.',
     Retro:
       'Turn the findings into a retrospective your team can review and approve.',
     'Settings & Help':
-      'Manage your workspace experience and connected release context.',
+      'Adjust alerts and spacing for this workspace.',
   };
 
   return descriptions[page];
@@ -1549,10 +1656,27 @@ function Dashboard({
     ...events.map((event) => (Number.isFinite(event.day) ? event.day : 0)),
   );
 
+    const fellT = timeline.fellBehindOnDay
+    ? Math.min(1, timeline.fellBehindOnDay / maxDay)
+    : 0.6;
+  const miniMarkers = [
+    { t: 0, color: '#ffd166' },
+    { t: fellT, color: '#ff5fa2' },
+    { t: 1, color: '#5ec8ff' },
+  ];
+
   return (
     <>
+      <DashboardField
+        focusId={finding ? `wait:${finding.waitId}` : null}
+        links={finding ? networkKeysFor(analysis, finding.waitId) : []}
+      />
       <IntelligenceHero
+        key={release.versionId + (finding?.waitId ?? '')}
         releaseName={releaseName}
+        release={release}
+        finding={finding}
+        onRewind={() => onNavigate('Rewind')}
         onExplore={() => onNavigate('Find the Butterfly')}
       />
 
@@ -1576,13 +1700,12 @@ function Dashboard({
       )}
 
       <div className="dashboard-grid">
-        <div className="panel butterfly-panel">
+        <div className="panel butterfly-panel" data-track="finding">
           <div className="section-title">
             <div>
-              <span className="eyebrow">THE BIGGEST CONTRIBUTOR</span>
-              <h2>We found your butterfly.</h2>
+              <h2>{finding?.rank === 1 ? 'Main cause of delay' : 'Selected wait'}</h2>
             </div>
-            <span className="pill pill-purple">#1 ROOT CAUSE</span>
+
           </div>
 
           {finding ? (
@@ -1614,20 +1737,31 @@ function Dashboard({
             <div className="replay-empty">No root cause is available yet.</div>
           )}
 
+          {analysis.findings.length > 0 && (
+            <SceneSuspense>
+              <DashboardScene3D
+                findings={analysis.findings}
+                selectedId={finding?.waitId}
+                onSelect={onFindingSelect}
+                fallback={<FallbackText>Ranked findings are listed in Find the Butterfly.</FallbackText>}
+              />
+            </SceneSuspense>
+          )}
+
           <div className="panel-footer">
             <button
               className="text-button"
               onClick={() => onNavigate('Find the Butterfly')}
               type="button"
             >
-              Explore root cause & evidence
+              View evidence
             </button>
             <button
               className="text-button"
               onClick={() => onNavigate('What If')}
               type="button"
             >
-              Run what-if
+              Compare delay
             </button>
           </div>
         </div>
@@ -1637,7 +1771,12 @@ function Dashboard({
           onFindingSelect={onFindingSelect}
         />
 
-        <div className="panel rewind-preview">
+        <div
+          className="panel rewind-preview"
+          data-track="card:rewind"
+          onPointerEnter={() => setDashboardHover('card:rewind')}
+          onPointerLeave={() => setDashboardHover(null)}
+        >
           <div className="section-title">
             <div>
               <span className="eyebrow">RELEASE HISTORY</span>
@@ -1656,13 +1795,10 @@ function Dashboard({
 </button>
           </div>
 
-          <div className="mini-timeline">
-            <div className="mini-track">
-              <span className="mini-progress" />
-              <i className="mini-marker marker-purple" />
-              <i className="mini-marker marker-red" />
-              <i className="mini-marker marker-end" />
-            </div>
+                    <div className="mini-timeline">
+            <SceneSuspense>
+              <MiniTimeline3D markers={miniMarkers} />
+            </SceneSuspense>
 
             <div className="mini-dates">
               <span>{formatShortDate(release.startDate)}</span>
@@ -1670,7 +1806,6 @@ function Dashboard({
               <span>{formatShortDate(release.actualEndDate)}</span>
             </div>
           </div>
-
           <button
             className="text-button"
             onClick={() => onNavigate('Rewind')}
@@ -1680,31 +1815,19 @@ function Dashboard({
           </button>
         </div>
 
-        <div className="panel whatif-preview">
-          <div className="section-title">
-            <div>
-              <span className="eyebrow">COUNTERFACTUAL ANALYSIS</span>
-              <h2>What if we answered sooner?</h2>
-            </div>
-          </div>
+               <WhatIfPreview
+          daysPotential={daysPotential}
+          startDate={release.startDate}
+          shippedDate={release.actualEndDate}
+          onNavigate={onNavigate}
+        />
 
-          <div className="whatif-number">
-            {fmtDays(daysPotential)}
-            <small> days potential</small>
-          </div>
-
-          <p>Explore a live scenario using the connected What-if resolver.</p>
-
-          <button
-            className="text-button"
-            onClick={() => onNavigate('What If')}
-            type="button"
-          >
-            Explore scenario
-          </button>
-        </div>
-
-        <div className="panel watch-preview">
+        <div
+          className="panel watch-preview"
+          data-track="card:watch"
+          onPointerEnter={() => setDashboardHover('card:watch')}
+          onPointerLeave={() => setDashboardHover(null)}
+        >
           <div className="section-title">
             <div>
               <span className="eyebrow">NEVER AGAIN</span>
@@ -1721,6 +1844,19 @@ function Dashboard({
                     : 'WATCHING'}
             </span>
           </div>
+
+          {watchEnabled && warnings.length > 0 && (
+            <SceneSuspense>
+              <WatchScene3D
+                warnings={warnings.map((item) => ({
+                  id: item.id,
+                  issueKey: item.issueKey,
+                  daysWaiting: item.daysWaiting,
+                }))}
+                fallback={<FallbackText>Open warnings are listed below.</FallbackText>}
+              />
+            </SceneSuspense>
+          )}
 
           <div className="watch-alert">
             <span className="alert-icon" />
@@ -1840,12 +1976,11 @@ function WaitingMapView({
   );
 
   return (
-    <section className="panel waiting-map-panel">
+       <section className="panel waiting-map-panel" data-track="map">
       <div className="section-title">
         <div>
-          <span className="eyebrow">DEPENDENCY INTELLIGENCE</span>
-          <h2>Waiting Map</h2>
-          <p>Upstream waits and the downstream issues they held.</p>
+          <h2>Waiting map</h2>
+
         </div>
         <span className="pill pill-purple">
           {plural(criticalWaitIds.size, 'critical wait')}
@@ -1887,6 +2022,7 @@ function WaitingMapView({
             <button
               type="button"
               key={wait.id}
+              data-track={`wait:${wait.id}`}
               className={`waiting-map-row ${critical ? 'critical' : ''}`}
               onClick={() => {
                 if (relatedFinding) onFindingSelect(wait.id);
@@ -1907,6 +2043,7 @@ function WaitingMapView({
                 {downstream.map((key, index) => (
                   <span
                     key={`${key}-${index}`}
+                    data-track={`issue:${key}`}
                     className={
                       criticalIssueKeys.has(key) ? 'critical-ticket' : ''
                     }
@@ -1962,62 +2099,63 @@ function WaitingMapView({
 }
 
 function IntelligenceHero({
-  releaseName,
-  onExplore,
+  releaseName, release, finding, onRewind, onExplore,
 }: {
   releaseName: string;
+  release: AnalysisResult['release'];
+  finding?: Finding;
+  onRewind: () => void;
   onExplore: () => void;
 }) {
+  const [preview, setPreview] = useState(false);
+  const saving = finding?.daysSavedIfFixed ?? 0;
+  const projected = preview && saving > 0;
+  const refunds = isDemo && finding?.waitId === 'wait:unanswered_question:Q1';
+  const actualTime = Date.parse(release.actualEndDate ?? '');
+  const shipTime = actualTime - (projected ? saving * 86_400_000 : 0);
+  const shipDate = Number.isFinite(shipTime)
+    ? new Date(shipTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+    : '—';
+
   return (
-    <section className="intel-hero">
-      <div className="intel-copy">
-        <div className="intel-eyebrow">
-          <span className="intel-separator"></span>
-        </div>
-
-        <h2 className="intel-headline">
-          Every delay has
-          <br />
-          a <span>hidden cause.</span>
-        </h2>
-
-        <p className="intel-description">
-          Discover the smallest blockers creating the biggest release impact.
+    <section className={projected ? 'flight projected' : 'flight'} data-track="hero">
+      <div className="flight-copy">
+        <div className="flight-label"><i />{isDemo ? 'Demo' : 'Release'} · {release.projectKey} / {releaseName}</div>
+        <h1>
+          {projected ? <>Ship <em>{fmtDays(saving)} days</em><br />earlier.</> :
+            release.daysLate > 0 ? <>Why did {releaseName}<br /><em>ship late?</em></> : 'Release overview'}
+        </h1>
+        <p>
+          {projected
+            ? refunds
+              ? `Answering the refund question on day 3 could have moved delivery to ${shipDate}, two days after the target.`
+              : `Removing the wait on day ${finding?.day} could move delivery up to ${shipDate}.`
+            : refunds
+              ? 'Four tickets stalled for six days while the team waited to learn whether refunds needed manager approval.'
+              : finding?.headline ?? 'Select a release to inspect its timeline.'}
         </p>
-
-        <div className="intel-release">
-          TRACKING RELEASE <strong>{releaseName}</strong>
+        <div className="flight-actions">
+          <button type="button" onClick={onExplore}>Explore findings <span>↗</span></button>
+          <button type="button" onClick={onRewind}><span>↶</span> Rewind</button>
         </div>
-
-        <button className="intel-cta" onClick={onExplore} type="button">
-          <span>Explore intelligence</span>
-        </button>
       </div>
-
-      <div className="intel-visual" aria-hidden="true">
-        <div className="butterfly-glow" />
-        <img
-          src="/butterfly_flowers_animated.gif"
-          alt=""
-          className="real-butterfly"
-          width={512}
-          height={341}
-          loading="eager"
-          decoding="async"
-          draggable={false}
-        />
+      <div className="flight-stage">
+        <HeroButterfly projected={projected} />
+        {saving > 0 && <div className="flight-switch" role="group" aria-label="Compare delivery dates">
+          <button type="button" aria-pressed={!projected} onClick={() => setPreview(false)}>Actual</button>
+          <button type="button" aria-pressed={projected} onClick={() => setPreview(true)}>What if?</button>
+        </div>}
       </div>
-
-      <div className="intel-footer">
-        <span>
-          <i /> FIND THE ROOT CAUSE
-        </span>
-        <span className="intel-footer-divider">/</span>
-        <span>SHIP EARLIER</span>
-      </div>
+      <dl className="flight-stats" aria-live="polite">
+        <div><dt>{projected ? 'Projected ship date' : 'Ship date'}</dt><dd>{shipDate}</dd></div>
+        <div><dt>Release delay</dt><dd>{Number.isFinite(shipTime) ? fmtDays(Math.max(0, release.daysLate - (projected ? saving : 0))) : '—'} <small>days</small></dd></div>
+        <div><dt>Tickets held</dt><dd>{finding?.heldIssueKeys.length ?? '—'}</dd></div>
+        <div><dt>{projected ? 'Projected saving' : 'Potential saving'}</dt><dd>{finding ? fmtDays(saving) : '—'} <small>days</small></dd></div>
+      </dl>
     </section>
   );
 }
+
 
 function Findings({
   analysis,
@@ -2036,6 +2174,16 @@ function Findings({
     findings.find((item) => item.waitId === selected) ?? findings[0];
 
   return (
+    <>
+      <SceneSuspense>
+        <FindingsScene3D
+          findings={findings}
+          selectedId={active?.waitId ?? ''}
+          onSelect={onSelect}
+          fallback={null}
+        />
+      </SceneSuspense>
+
     <div className="findings-layout">
       <div className="panel findings-list">
         <div className="section-title">
@@ -2165,7 +2313,7 @@ function Findings({
                 <strong>{link.label}</strong>
                 <small>{humanize(link.kind)}</small>
               </div>
-              <b>Open</b>
+              <b>{isDemo ? 'Rewind' : 'Open'}</b>
             </button>
           ))}
 
@@ -2202,11 +2350,13 @@ function Findings({
         </div>
       )}
     </div>
+    </>
   );
 }
 
 function WhatIf({
   releaseLabel,
+  daysLate,
   findings,
   selected,
   finding,
@@ -2218,6 +2368,7 @@ function WhatIf({
   onRun,
 }: {
   releaseLabel: string;
+  daysLate: number;
   findings: Finding[];
   selected?: Finding;
   finding?: Finding;
@@ -2228,36 +2379,21 @@ function WhatIf({
   onRun: () => void;
   onSource: (url: string) => void;
 }) {
-  const eligible = findings.filter((item) => !item.redHerring);
-
-  const active =
-    selected && eligible.some((item) => item.waitId === selected.waitId)
-      ? selected
-      : eligible[0];
+  const active = selected ?? findings[0];
 
   return (
     <div className="whatif-page">
+      <SceneSuspense>
+        <WhatIfScene3D
+          daysLate={daysLate}
+          daysSaved={result?.daysSaved ?? null}
+          fallback={null}
+        />
+      </SceneSuspense>
+
       <div className="whatif-layout">
         <section className="panel scenario-panel">
-          <div className="scenario-topline">
-            <span className="eyebrow">COUNTERFACTUAL SCENARIO</span>
-            <span className="pill pill-purple">LIVE RESOLVER</span>
-          </div>
-
-          <div className="scenario-heading">
-            <div>
-              <h2>
-                Remove a wait.
-                <br />
-                <span>See the difference.</span>
-              </h2>
-              <p>
-                Calculate how removing a specific blocker could change the
-                delivery timeline.
-              </p>
-            </div>
-          </div>
-
+          <div className="scenario-heading"><h2>Which wait would you remove?</h2></div>
           <div className="scenario-selector">
             <label className="field-label" htmlFor="wait-select">
               WAIT TO REMOVE
@@ -2267,23 +2403,21 @@ function WhatIf({
               id="wait-select"
               value={active?.waitId ?? ''}
               onChange={(event) => onSelect(event.target.value)}
-              disabled={!eligible.length || loading}
+              disabled={!findings.length || loading}
             >
-              {eligible.map((item) => (
+              {findings.map((item) => (
                 <option value={item.waitId} key={item.waitId}>
                   {item.headline}
                 </option>
               ))}
             </select>
 
-            <span className="selector-hint">
-              Select a detected wait from the release analysis.
-            </span>
+
           </div>
 
           {!active && (
             <div className="replay-empty">
-              No eligible waits are available for What-if analysis.
+              No waits are available for What-if analysis.
             </div>
           )}
 
@@ -2293,7 +2427,7 @@ function WhatIf({
             disabled={!active || loading}
             type="button"
           >
-            {loading ? 'Calculating...' : 'Calculate live scenario'}
+            {loading ? 'Calculating...' : 'Calculate scenario'}
           </button>
 
           {error && (
@@ -2312,8 +2446,9 @@ function WhatIf({
 
           {result && !loading && !error && (
             <p className="whatif-sentence">
-              Answered on day {Math.floor(finding?.day ?? 0)}, you could ship{' '}
-              <strong>{fmtDays(result.daysSaved)} days</strong> earlier.
+              {result.daysSaved > 0
+                ? <>Removing the wait on day {active?.day} could save <strong>{fmtDays(result.daysSaved)} days</strong>.</>
+                : 'This wait was outside the critical path. Removing it would leave the delivery date unchanged.'}
             </p>
           )}
 
@@ -2326,7 +2461,7 @@ function WhatIf({
                   <small>days</small>
                 </div>
                 <span className="result-caption">
-                  Resolver-calculated recovery
+                  {isDemo ? 'Estimated from demo data' : 'Resolver-calculated recovery'}
                 </span>
               </div>
 
@@ -2344,7 +2479,7 @@ function WhatIf({
 
           {!result && !loading && !error && (
             <div className="scenario-footnote">
-              Select a wait and calculate to retrieve a live result.
+              Choose a wait to estimate the time saved.
             </div>
           )}
 
@@ -2367,8 +2502,7 @@ function WhatIf({
         <section className="panel scenario-explain">
           <div className="explain-heading">
             <div>
-              <span className="eyebrow">SCENARIO BREAKDOWN</span>
-              <h3>How to read this scenario</h3>
+              <h3>Impact on delivery</h3>
             </div>
           </div>
 
@@ -2378,7 +2512,6 @@ function WhatIf({
               <div className="step-content">
                 <strong>Original wait</strong>
                 <p>{active?.headline ?? 'No detected wait available'}</p>
-                <span className="step-tag">DETECTED BLOCKER</span>
               </div>
             </div>
 
@@ -2387,10 +2520,8 @@ function WhatIf({
               <div className="step-content">
                 <strong>What changes</strong>
                 <p>
-                  The selected wait and its linked downstream chain are
-                  evaluated by the resolver.
+                  The estimate includes the work blocked by this wait.
                 </p>
-                <span className="step-tag">COUNTERFACTUAL CHANGE</span>
               </div>
             </div>
 
@@ -2400,28 +2531,17 @@ function WhatIf({
                 <strong>Estimated impact</strong>
                 <p>
                   {result
-                    ? `${fmtDays(result.daysSaved)} days recovered according to the live result.`
-                    : 'Run the scenario to retrieve its calculated outcome.'}
+                    ? `${fmtDays(result.daysSaved)} days recovered.`
+                    : 'Calculate the scenario to compare delivery dates.'}
                 </p>
-                <span className="step-tag">RESOLVER OUTCOME</span>
               </div>
             </div>
           </div>
 
-          <div className="explain-footer">
-            <span className="confidence-confirmed">Resolver-backed</span>
-            <span>{releaseLabel}</span>
-          </div>
+
         </section>
       </div>
 
-      <div className="whatif-bottom">
-        <div>
-          <span className="eyebrow">BUTTERFLY INTELLIGENCE</span>
-          <strong>One unanswered question can hold an entire release.</strong>
-        </div>
-        <span>FIND THE ROOT CAUSE</span>
-      </div>
     </div>
   );
 }
@@ -2454,6 +2574,98 @@ function Toggle({
       >
         <span />
       </button>
+    </div>
+
+);
+}
+
+function WhatIfPreview({
+  daysPotential,
+  startDate,
+  shippedDate,
+  onNavigate,
+}: {
+  daysPotential?: number;
+  startDate?: string | null;
+  shippedDate?: string | null;
+  onNavigate: (page: Page) => void;
+}) {
+  const start = startDate ? new Date(startDate).getTime() : NaN;
+  const end = shippedDate ? new Date(shippedDate).getTime() : NaN;
+  const totalDays =
+    Number.isFinite(start) && Number.isFinite(end) && end > start
+      ? (end - start) / 86400000
+      : 0;
+  const saved =
+    typeof daysPotential === 'number' && Number.isFinite(daysPotential)
+      ? daysPotential
+      : 0;
+  const projectedPct =
+    totalDays > 0
+      ? Math.max(0, Math.min(100, ((totalDays - saved) / totalDays) * 100))
+      : 100;
+  const projectedDate =
+    Number.isFinite(end) && daysPotential !== undefined
+      ? new Date(end - saved * 86400000).toISOString()
+      : undefined;
+
+  return (
+    <div
+      className="panel whatif-preview"
+      data-track="card:whatif"
+      onPointerEnter={() => setDashboardHover('card:whatif')}
+      onPointerLeave={() => setDashboardHover(null)}
+    >
+      <div className="whatif-eyebrow">COUNTERFACTUAL ANALYSIS</div>
+      <h2 className="whatif-title">What if this wait disappeared?</h2>
+
+      <div className="whatif-stat">
+        <b>{fmtDays(daysPotential)}</b>
+        <span>days potential</span>
+        {saved > 0 && <span className="whatif-delta">−{saved.toFixed(1)} days</span>}
+      </div>
+
+      <div className="whatif-compare">
+        <div className="whatif-row">
+          <div className="whatif-row-head">
+            <span>Actual ship date</span>
+            <strong>{formatShortDate(shippedDate)}</strong>
+          </div>
+          <div className="whatif-bar">
+            <div className="whatif-fill actual" />
+          </div>
+        </div>
+
+        <div className="whatif-row">
+          <div className="whatif-row-head">
+            <span>Projected with wait removed</span>
+            <strong>{formatShortDate(projectedDate)}</strong>
+          </div>
+          <div className="whatif-bar">
+            <div className="whatif-fill projected" style={{ width: `${projectedPct}%` }} />
+            <div className="whatif-gap" style={{ left: `${projectedPct}%` }} />
+          </div>
+        </div>
+
+        <div className="whatif-scale">
+          <span>{formatShortDate(startDate)}</span>
+          <span>{formatShortDate(shippedDate)}</span>
+        </div>
+      </div>
+
+      <p className="whatif-text">
+        Compare delivery dates after removing this wait.
+      </p>
+
+      <div className="whatif-footer">
+        <button
+          className="whatif-link"
+          onClick={() => onNavigate('What If')}
+          type="button"
+        >
+          Explore scenario →
+        </button>
+      </div>
     </div>
   );
 }

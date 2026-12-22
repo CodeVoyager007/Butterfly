@@ -1,0 +1,20 @@
+{
+  "_about": "Real IDs on the seeded dev site. FixtureHistorySource replaces the fixture placeholders with these. Owner: Humema Israr. Update after re-seeding (values come from scripts/seed/.seed-state.json).",
+  "site": "https://humemaisrar09.atlassian.net",
+  "projectKey": "PAY",
+  "confluenceSpaceKey": "PAYDOCS",
+  "confluenceSpaceId": "327682",
+  "placeholders": {
+    "{{SITE}}": "https://humemaisrar09.atlassian.net",
+    "PAGE_REFUNDS_SPEC": "393217",
+    "PAGE_API_DOCS": null
+  },
+  "versions": {
+    "v2.3": { "fixtureVersionId": "10023", "siteVersionId": "10000", "issueKeys": "PAY-1..PAY-28" },
+    "v2.4": { "siteVersionId": null, "note": "seeded on Dec 18/19, then fill this in" }
+  },
+  "notes": [
+    "PAGE_API_DOCS exists only in the fixture; it is not on the site, so links to it stay unresolved.",
+    "Seeded tickets have summaries, fix version and spec-page links only. Statuses, comments and November dates come from the fixture (demo mode)."
+  ]
+}
