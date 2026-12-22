@@ -1,4 +1,4 @@
-# src/backend — Faria Mustaqim
+# src/backend — Humema Israr
 
 Read first: [docs/architecture.md](../../docs/architecture.md) §2 (modules), §4 (pipeline), §6 (algorithm), §9 (storage).
 

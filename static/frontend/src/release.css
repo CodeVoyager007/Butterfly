@@ -47,7 +47,7 @@ html, body, #root, .app-shell, .app-shell .main-area { background: var(--night);
   position: absolute;
   inset: 0 calc(50% - 50vw);
   z-index: -2;
-  background: radial-gradient(ellipse 38% 58% at 72% 43%, #174e7d8a, #0c254557 53%, transparent 100%);
+  background: radial-gradient(ellipse 38% 58% at 72% 43%, #185da6ba, #0c335d80 53%, transparent 100%);
 }
 .cover.projected::before { background: radial-gradient(ellipse 36% 55% at 72% 43%, #06615e94, transparent 94%); }
 .cover-art { position: absolute; top: 0; bottom: 135px; left: 40%; right: -6%; z-index: -1; }
@@ -56,10 +56,10 @@ html, body, #root, .app-shell, .app-shell .main-area { background: var(--night);
   mask-image: radial-gradient(ellipse 57% 60%, black 62%, transparent 100%);
 }
 .cover-art .flight-canvas:not(.ready) { background: url('./assets/morpho.webp') center / contain no-repeat; }
-.cover-copy { padding: clamp(55px,9vh,140px) 0; }
+.cover-copy { padding: clamp(48px,7vh,110px) 0; }
 .edition { color: #bdcbd9; font: 500 14px var(--font-mono); gap: 15px; }
 .edition span { font: 400 13px var(--font-main); color: var(--muted); border-left: 1px solid #ffffff40; padding-left: 15px; }
-.cover h1 { margin: 26px 0 21px; font: 500 clamp(52px,6.65vw,107px)/1.03 var(--font-heading); letter-spacing: -.052em; text-wrap: balance; }
+.cover h1 { margin: 26px 0 21px; font: 500 clamp(52px,6.1vw,96px)/1.03 var(--font-heading); letter-spacing: -.052em; text-wrap: balance; }
 .cover h1 em { font: italic 400 1.09em/1 Georgia,serif; color: var(--aqua); letter-spacing: -.067em; }
 .projected h1 em { color: #80ead6; }
 .cover p { max-width: 440px; font-size: clamp(17px,1.45vw,21px); color: #b8c3d1; line-height: 1.58; letter-spacing: -.018em; }
@@ -70,13 +70,42 @@ html, body, #root, .app-shell, .app-shell .main-area { background: var(--night);
 .cover-actions button:hover { transform: translateY(-2px); color: var(--aqua); }
 .cover-actions button:first-child:hover { background: var(--aqua); color: #091120; }
 .cover-actions span { font-size: 20px; }
-.compare { align-self: end; justify-self: center; margin-bottom: 36px; gap: 20px; }
-.compare button { font-size: 13px; color: #99acbf; border-bottom: 1px solid transparent; padding: 8px 3px; }
-.compare button[aria-pressed=true] { color: white; border-color: #b8deff; }
-.dates { grid-column: 1/-1; display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin: 0; padding: 30px 0; border-block: 1px solid var(--line); }
+.flight-trail { position: absolute; width: 100vw; right: 0; top: 0; height: 100%; color: #398fff; pointer-events: none; transition: color .6s; }
+.projected .flight-trail { color: #24dabb; }
+@media (prefers-reduced-motion: no-preference) {
+  .flight-trail g { transform-origin: 73% 52%; animation: drift 10s ease-in-out infinite alternate; }
+  .flight-trail g + g { animation-duration: 7s; animation-direction: alternate-reverse; }
+}
+@keyframes drift { to { transform: translateY(2%) skewY(-3deg); } }
+.compare { align-self: end; justify-self: center; margin-bottom: 27px; padding: 4px; background: #07121fcd; border: 1px solid #a5d7ff38; border-radius: 30px; }
+.compare button { font-size: 13px; color: #acbfd4; padding: 9px 17px; border-radius: 25px; }
+.compare button[aria-pressed=true] { color: white; background: #264363; }
+.projected .compare button[aria-pressed=true] { background: #14564e; }
+.delivery { grid-column: 1/-1; --accent: #ffb78a; }
+.projected .delivery { --accent: #85ebd6; }
+.runway { position: relative; height: 2px; margin: 14px 6px; background: #263241; }
+.runway::before { content: ''; position: absolute; inset: -5px 0; background: repeating-linear-gradient(90deg,#819ab455 0 1px, transparent 1px 10px); }
+.runway div { position: absolute; height: 100%; transition: width .65s, right .65s; }
+.elapsed { background: linear-gradient(90deg,#4382e4,#a6e2ff); }
+.overrun { background: var(--accent); box-shadow: 0 0 15px var(--accent); }
+.runway::after, .runway i, .runway b { content: ''; position: absolute; height: 10px; width: 10px; top: 50%; transform: translate(-50%,-50%); border-radius: 50%; background: #bdeaff; box-shadow: 0 0 0 5px #76cdff22; }
+.runway i { border-radius: 1px; transform: translate(-50%,-50%) rotate(45deg); }
+.runway b { transition: left .65s; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+.dates { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 12px; margin: 0; padding: 14px 0 30px; border-bottom: 1px solid var(--line); }
+.dates div:last-child { justify-self: end; text-align: right; }
+@media(min-width:951px) { .cover-art { right: calc(50% - 50vw); } }
+@media(min-width:1501px) { .cover-art { right: -90px; } .flight-trail { right: calc(750px - 50vw); } }
+@media(max-width:950px) { .flight-trail { right: -.32vw; } }
+@media(max-width:800px) {
+  .flight-trail { width: 155vw; right: -4vw; }
+  .delivery { order: 3; }
+  .dates div:last-child { justify-self: start; text-align: left; }
+}
+@media(prefers-reduced-motion:reduce) { .runway div, .runway b { transition: none; } }
 .dates dt { font-size: 14px; color: #a5b3c3; }
 .dates dd { margin: 6px 0 0; font: 500 clamp(25px,2.3vw,38px) var(--font-heading); letter-spacing: -.04em; }
-.dates div:last-child dd { color: #99e6d6; }
+.dates div:last-child dd { color: var(--accent); }
+.dates .saving dd { color: #99e6d6; }
 .release-notes { padding-top: 58px; }
 .brief-title { justify-content: space-between; gap: 18px; margin-bottom: 22px; }
 .brief-title h2 { font-size: 30px; font-weight: 500; }
@@ -139,7 +168,7 @@ html, body, #root, .app-shell, .app-shell .main-area { background: var(--night);
   .cover-actions button:first-child { padding-inline: 15px; }
   .cover-art { position: relative; order: 1; inset: auto; height: clamp(245px,66vw,350px); }
   .compare { order: 2; align-self: center; margin: -14px 0 18px; }
-  .dates { order: 3; grid-template-columns: 1fr 1fr; padding: 20px 0; row-gap: 18px; }
+  .dates { grid-template-columns: 1fr 1fr; padding: 20px 0; row-gap: 18px; }
   .dates dt { font-size: 12px; }
   .dates dd { margin: 0; }
   .cover::before { background: radial-gradient(ellipse 64% 35% at 52% 53%, #174e7d66, transparent); }
@@ -177,5 +206,5 @@ html, body, #root, .app-shell, .app-shell .main-area { background: var(--night);
   .app-shell .review-stack { margin-bottom: 12px; }
   .app-shell .retro-aside .approval-status { display: none; }
   .app-shell .release-notes button.cause-line { gap: 8px; }
-  .cover h1 { font-size: clamp(42px,11vw,76px); }
+  .cover h1 { font-size: clamp(39px,12vw,76px); }
 }

@@ -1,7 +1,7 @@
 /**
  * Forge entry point. Every `handler: index.<name>` in manifest.yml points to an export here.
  *
- * Faria owns this file (resolvers, queue consumer, watch trigger). The AI block below is Ayesha's:
+ * Humema owns this file (resolvers, queue consumer, watch trigger). The AI block below is Ayesha's:
  * keep it when the backend exports are added.
  */
 import Resolver from '@forge/resolver';
@@ -29,7 +29,7 @@ export const createRetroPage = (payload: ActionPayload) => createRetroPageImpl(p
 export const aiCheck = (request: Parameters<typeof aiCheckImpl>[0]) => aiCheckImpl(request);
 // ===== END AI ================================================================
 
-// ===== BACKEND (Faria): resolver, analysis consumer, watch trigger ============
+// ===== BACKEND (Humema): resolver, analysis consumer, watch trigger ============
 import {
   createBackendHandlers,
   createForgeDeps,

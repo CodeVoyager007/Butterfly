@@ -12,14 +12,13 @@ Butterfly replays Jira + Confluence history for one release, finds the small mom
 
 | Person | Role | Owns (can push in PR) | Must not change alone |
 | --- | --- | --- | --- |
-| **Humema Israr** | QA, docs, architecture | `docs/`, `scripts/seed/`, `src/shared/`, `.github/`, README/docs updates, test/triage | Backend/AI/frontend logic (except small QA fixes agreed in issue) |
+| **Humema Israr** | Backend lead (Forge functions, data, math), QA, docs and architecture | `src/backend/`, `src/index.ts`, core `manifest.yml`, `docs/`, `scripts/seed/`, `src/shared/`, `.github/`, README/docs updates, test/triage | AI/frontend logic (except small QA fixes agreed in issue) |
 | **Ayesha Mughal** | AI lead | `src/ai/`, Rovo agent/actions in `manifest.yml` | Shared types without all-tag PR |
-| **Faria Mustaqim** | Backend lead | `src/backend/`, `src/index.ts`, core `manifest.yml` | AI/frontend folders |
 | **Sadaqat** | Frontend lead | `static/frontend/` | Backend/AI/shared contracts |
 
 **Shared files (coordination required):**
-- `src/shared/types.ts` — contract for everyone. Change only by PR tagged to **all 4**.
-- `manifest.yml` — Faria Mustaqim owns core modules, Ayesha Mughal owns Rovo sections.
+- `src/shared/types.ts` — contract for everyone. Change only by PR tagged to **all three**.
+- `manifest.yml` — Humema Israr owns core modules, Ayesha Mughal owns Rovo sections.
 - `README.md` — Humema Israr owns; others via PR.
 
 ## 3. System architecture (how code fits together)
@@ -33,8 +32,8 @@ flowchart TB
 
     subgraph App[Butterfly Forge App]
         UI[Frontend\nstatic/frontend\nSadaqat]
-        RES[Resolvers/Entry\nsrc/index.ts\nFaria Mustaqim]
-        BE[Backend\ncollect, timeline, waits, critical path, what-if\nsrc/backend\nFaria Mustaqim]
+        RES[Resolvers/Entry\nsrc/index.ts\nHumema Israr]
+        BE[Backend\ncollect, timeline, waits, critical path, what-if\nsrc/backend\nHumema Israr]
         AI[AI\nlabels, explanations, Rovo\nsrc/ai\nAyesha Mughal]
         TYPES[Shared Contracts\nsrc/shared/types.ts\nHumema Israr + all]
         STORE[(Forge KVS cache)]
@@ -109,9 +108,9 @@ flowchart LR
 | --- | --- | --- | --- |
 | Humema Israr | All | Data shapes | `src/shared/types.ts` |
 | Humema Israr | All | Demo story + fixture | `scripts/seed/story-v2.3.mjs`, `src/shared/mock/*`, `docs/demo-data.md` |
-| Faria Mustaqim | Ayesha Mughal | Events/comments to label | `TimelineEvent[]` |
-| Ayesha Mughal | Faria Mustaqim | Labels/explanations | `CommentLabel[]`, `Finding` text/confidence |
-| Faria Mustaqim | Sadaqat | Resolver responses | `ResolverContracts` (`getTimeline/getFindings/getWhatIf`) |
+| Humema Israr | Ayesha Mughal | Events/comments to label | `TimelineEvent[]` |
+| Ayesha Mughal | Humema Israr | Labels/explanations | `CommentLabel[]`, `Finding` text/confidence |
+| Humema Israr | Sadaqat | Resolver responses | `ResolverContracts` (`getTimeline/getFindings/getWhatIf`) |
 | Sadaqat | Team | UI states/components | `static/frontend/` |
 
 **Rule:** if real data is not ready, use mock data in the same shape.
@@ -120,10 +119,10 @@ flowchart LR
 
 | Gate | Date | What must be ready | Owner |
 | --- | --- | --- | --- |
-| G0 Setup | Dec 15 | repo + types + Forge run + Rovo/LLM check | Humema Israr/Faria Mustaqim |
+| G0 Setup | Dec 15 | repo + types + Forge run + Rovo/LLM check | Humema Israr |
 | G1 Demo data | Dec 16-17 | v2.3 story + fixture/mock ready | Humema Israr |
-| G2 Vertical slice | Dec 18 | pick release → timeline → 1 finding | Faria Mustaqim/Sadaqat |
-| G3 Core complete | Dec 19 | replay + waiting map + what-if + links | Faria Mustaqim/Ayesha Mughal/Sadaqat |
+| G2 Vertical slice | Dec 18 | pick release → timeline → 1 finding | Humema Israr/Sadaqat |
+| G3 Core complete | Dec 19 | replay + waiting map + what-if + links | Humema Israr/Ayesha Mughal/Sadaqat |
 | G4 Rovo + explain | Dec 20 | "Why did v2.3 slip?" cited answer | Ayesha Mughal |
 | G5 Feature freeze | Dec 21 14:00 PKT | only P0/P1 fixes, full QA pass | Humema Israr |
 | G6 Submit | Dec 22 | video + Devpost + deployed app | All |

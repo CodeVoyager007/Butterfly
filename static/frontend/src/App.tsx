@@ -1905,6 +1905,34 @@ function WaitingMapView({
   );
 }
 
+// Layered splines continue the flight path beyond the bounds of the WebGL canvas.
+function FlightTrail() {
+  return (
+    <svg className="flight-trail" viewBox="0 0 1200 550" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="wing-light">
+          <stop stopColor="currentColor" stopOpacity="0" />
+          <stop offset=".42" stopColor="currentColor" stopOpacity=".12" />
+          <stop offset=".68" stopColor="currentColor" />
+          <stop offset=".84" stopColor="#b4eeff" />
+          <stop offset="1" stopColor="currentColor" stopOpacity=".25" />
+        </linearGradient>
+      </defs>
+      {[0, 1].map(layer => (
+        <g key={layer} fill="none" stroke="url(#wing-light)" strokeWidth=".75">
+          {Array.from({ length: 48 }, (_, i) => {
+            const t = i / 47;
+            return <path key={i} opacity={i % 13 === 0 ? .62 : .23}
+              d={layer
+                ? `M0 390 C460 ${640-t*160} 570 ${260+t*390} 880 286 S1090 ${250+t*100} 1200 ${150+t*220}`
+                : `M0 410 C400 ${430+220*t} 620 ${600-360*t} 865 300 S1100 ${80+245*t} 1200 ${72+t*110}`} />;
+          })}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 function IntelligenceHero({
   releaseName, release, finding, onRewind, onExplore,
 }: {
@@ -1925,22 +1953,31 @@ function IntelligenceHero({
     : '—';
 
   const delay = Math.max(0, release.daysLate - (projected ? saving : 0));
+  const start = Date.parse(release.startDate ?? '');
+  const target = Date.parse(release.plannedEndDate ?? '');
+  const end = Math.max(target, actualTime);
+  const hasTrack = Number.isFinite(end) && start < target;
+  const position = (time: number) => Math.max(0, Math.min(100, 100 * (time - start) / (end - start))) + '%';
   return (
     <section className={projected ? 'cover projected' : 'cover'}>
       <div className="cover-art">
+        <FlightTrail />
         <HeroButterfly projected={projected} />
       </div>
       <div className="cover-copy">
         <div className="edition">{release.projectKey} &nbsp;/&nbsp; {releaseName}{isDemo && <span>Demo</span>}</div>
         <h1 aria-live="polite">
           {!Number.isFinite(shipTime) ? 'Release overview' : delay > 0
-            ? <>{Number(delay.toFixed(1))} days <em>late.</em></>
+            ? <>
+                {refunds && <>{projected ? 'From ' + fmtDays(release.daysLate) + ' to' : 'Why was ' + releaseName}<br /></>}
+                {Number(delay.toFixed(1))} {delay === 1 ? 'day' : 'days'} <em>late{refunds && !projected ? '?' : '.'}</em>
+              </>
             : <>On <em>time.</em></>}
         </h1>
         <p>{projected
-          ? `Resolving this on day ${finding?.day} could have saved ${fmtDays(saving)} days and moved delivery to ${shipDate}.`
+          ? `${refunds ? 'Answering the question' : 'Resolving the blocker'} on day ${finding?.day} could have saved ${fmtDays(saving)} days and moved delivery to ${shipDate}.`
           : refunds
-            ? 'Four tickets stalled for six days over one question. Did refunds need manager approval?'
+            ? 'Did refunds need manager approval? Four tickets stalled for six days waiting for an answer.'
             : finding?.headline ?? 'Choose a release to see its history.'}</p>
         <div className="cover-actions">
           <button type="button" onClick={onRewind}><i aria-hidden="true" /> Replay release</button>
@@ -1951,12 +1988,20 @@ function IntelligenceHero({
         <button type="button" aria-pressed={!projected} onClick={() => setPreview(false)}>Actual</button>
         <button type="button" aria-pressed={projected} onClick={() => setPreview(true)}>What if?</button>
       </div>}
-      <dl className="dates">
-        <div><dt>Release start</dt><dd>{formatShortDate(release.startDate)}</dd></div>
-        <div><dt>Target date</dt><dd>{formatShortDate(release.plannedEndDate)}</dd></div>
-        <div><dt>{projected ? 'Projected' : 'Shipped'}</dt><dd>{shipDate}</dd></div>
-        <div><dt>Possible saving</dt><dd>{finding ? fmtDays(saving) + ' days' : '—'}</dd></div>
-      </dl>
+      <div className="delivery">
+        {hasTrack && <div className="runway" aria-hidden="true">
+          <div className="elapsed" style={{width: position(shipTime)}} />
+          {shipTime > target && <div className="overrun" style={{left: position(target), right: `calc(100% - ${position(shipTime)})`}} />}
+          <i style={{left: position(target)}} />
+          <b style={{left: position(shipTime)}} />
+        </div>}
+        <dl className="dates">
+          <div><dt>Release start</dt><dd>{formatShortDate(release.startDate)}</dd></div>
+          <div className="saving"><dt>Possible saving</dt><dd>{finding ? fmtDays(saving) + ' days' : '—'}</dd></div>
+          <div><dt>Target date</dt><dd>{formatShortDate(release.plannedEndDate)}</dd></div>
+          <div><dt>{projected ? 'Projected' : 'Shipped'}</dt><dd>{shipDate}</dd></div>
+        </dl>
+      </div>
     </section>
   );
 }

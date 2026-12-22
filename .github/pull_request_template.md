@@ -6,7 +6,7 @@ What does this PR change?
 - [ ] ai
 - [ ] frontend
 - [ ] docs / seed / qa
-- [ ] shared/types (tag all 4)
+- [ ] shared/types (tag all three)
 
 ## How to test
 Steps / commands:

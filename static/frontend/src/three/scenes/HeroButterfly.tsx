@@ -28,7 +28,7 @@ function Flight({ projected, onReady }: { projected: boolean; onReady: () => voi
   }), []);
   // Sample a twisting ribbon with more particles concentrated near its spine.
   const dust = useMemo(() => {
-    const positions = new Float32Array(4800 * 3);
+    const positions = new Float32Array(2400 * 3);
     for (let i = 0; i < positions.length; i += 3) {
       const angle = Math.random() * Math.PI * 2;
       const scatter = Math.random() ** 3;
@@ -69,22 +69,11 @@ function Flight({ projected, onReady }: { projected: boolean; onReady: () => voi
           <bufferGeometry>
             <bufferAttribute attach="attributes-position" args={[dust, 3]} />
           </bufferGeometry>
-          <pointsMaterial size={0.012} color={color} blending={AdditiveBlending} transparent opacity={0.68} depthWrite={false} />
+          <pointsMaterial size={0.016} color={color} blending={AdditiveBlending} transparent opacity={0.68} depthWrite={false} />
         </points>
-        {[2.32, 2.39].map((radius, i) => (
-          <group key={radius} rotation={[i * 0.1, i * 2, 0]}>
-            <mesh rotation={[Math.PI / 2, 0, 0]}>
-              <torusGeometry args={[radius, 0.005, 5, 144]} />
-              <meshBasicMaterial color={color} transparent opacity={0.2} />
-            </mesh>
-            <mesh position={[radius, 0, 0]}>
-              <sphereGeometry args={[0.04, 12, 8]} />
-              <meshBasicMaterial color="#e1faff" />
-            </mesh>
-          </group>
-        ))}
+
       </group>
-      <MorphoButterfly3D path={path} animate={animate && active} onReady={onReady} baseSize={4.45} />
+      <MorphoButterfly3D path={path} animate={animate && active} onReady={onReady} baseSize={4.65} />
     </>
   );
 }

@@ -1,5 +1,5 @@
 # Butterfly Forge manifest.
-# Faria owns the core modules (project page, issue panel, resolver, queue, watch trigger: see
+# Humema owns the core modules (project page, issue panel, resolver, queue, watch trigger: see
 # docs/architecture.md section 2). The blocks marked AI are Ayesha's: keep them when merging.
 # app.id is a placeholder: replace it with the id from `forge register` (one shared id for the team).
 modules:
@@ -175,7 +175,7 @@ modules:
         type: dynamic
   # ===== END AI: DEV ONLY ===================================================
 
-  # ===== BEGIN BACKEND (Faria): consumer, scheduled trigger =================
+  # ===== BEGIN BACKEND (Humema): consumer, scheduled trigger =================
   consumer:
     - key: analysis-consumer
       queue: analysis-queue
@@ -198,7 +198,7 @@ modules:
       handler: index.createRetroPage
     - key: aiCheck
       handler: index.aiCheck
-    # ----- Backend functions (Faria): resolver, analysis consumer, watch trigger -----
+    # ----- Backend functions (Humema): resolver, analysis consumer, watch trigger -----
     - key: resolver
       handler: index.resolver
     - key: analysisConsumer

@@ -1,13 +1,13 @@
 # Contributing to Butterfly
 
-Four people, eight days. These rules exist so nobody blocks anybody.
+Three people, eight days. These rules exist so nobody blocks anybody.
 
 ## 1. Golden rules
 
 1. `main` is always deployable. **No direct pushes to `main`.**
 2. Everything goes through a pull request. **Humema Israr reviews every PR, plus one more teammate approves.**
 3. Never commit tokens, `.env`, or anything from `id.atlassian.com`. Use `.env.example` as a template.
-4. Data shapes live in `src/shared/types.ts`. **Change them only via a PR that tags all four people.**
+4. Data shapes live in `src/shared/types.ts`. **Change them only via a PR that tags the whole team.**
 5. Stick to *Must have* features until Dec 19. Anything else → GitHub issue labelled `later`.
 
 ## 2. Branches
@@ -16,11 +16,11 @@ Format: `<area>/<short-name>`
 
 | Area | Owner | Examples |
 | --- | --- | --- |
-| `backend/` | Faria Mustaqim | `backend/collect-jira`, `backend/critical-path` |
+| `backend/` | Humema Israr | `backend/collect-jira`, `backend/critical-path` |
 | `ai/` | Ayesha Mughal | `ai/question-detection`, `ai/rovo-agent` |
 | `frontend/` | Sadaqat | `frontend/rewind-slider`, `frontend/findings-panel` |
 | `docs/`, `qa/`, `seed/` | Humema Israr | `docs/architecture`, `seed/v23-story`, `qa/fix-slider-crash` |
-| `shared/` | anyone, all 4 review | `shared/add-wait-kind` |
+| `shared/` | anyone, all three review | `shared/add-wait-kind` |
 
 Keep branches small and short-lived (1 to 2 days). Rebase on `main` before opening the PR:
 
@@ -39,7 +39,7 @@ issue or ask in the daily check-in.
 
 | Folder | Owner |
 | --- | --- |
-| `src/backend/`, `src/index.ts`, `manifest.yml` | Faria Mustaqim |
+| `src/backend/`, `src/index.ts`, `manifest.yml` | Humema Israr |
 | `src/ai/`, Rovo modules in `manifest.yml` | Ayesha Mughal |
 | `static/frontend/` | Sadaqat |
 | `src/shared/`, `scripts/seed/`, `docs/`, `.github/` | Humema Israr |

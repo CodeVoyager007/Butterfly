@@ -2,8 +2,8 @@
 // Run: npm run demo:fixture
 //
 // Output (src/shared/mock/):
-//   v2.3-timeline.json          Timeline            → slider + board replay (Sadaqat), backend demo mode (Faria Mustaqim)
-//   v2.3-analysis.expected.json AnalysisResult      → findings panel mock (Sadaqat), test oracle (Faria Mustaqim)
+//   v2.3-timeline.json          Timeline            → slider + board replay (Sadaqat), backend demo mode (Humema Israr)
+//   v2.3-analysis.expected.json AnalysisResult      → findings panel mock (Sadaqat), test oracle (Humema Israr)
 //   comment-labels.expected.json CommentLabel-like  → AI prompt tests (Ayesha Mughal)
 //   warnings.mock.json          WatchWarning[]      → issue warning panel mock (Sadaqat)
 //

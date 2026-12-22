@@ -4,7 +4,7 @@
 // no wait holds it, then spends `work` days In Progress and `review` days In Review.
 // Removing a wait (and its chained children) and re-running gives the "what if" days saved.
 //
-// This is NOT the production algorithm (Faria Mustaqim's works from raw Jira events). It is the oracle:
+// This is NOT the production algorithm (Humema Israr's works from raw Jira events). It is the oracle:
 // on the demo fixture, the production algorithm must give the same days (±0.5).
 
 export function simulate(story, removedWaitIds = []) {

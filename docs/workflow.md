@@ -2,7 +2,7 @@
 
 Two workflows in one page:
 **A. User journey** (what the app does for a user), and
-**B. Team workflow** (how the four of us build it without blocking each other).
+**B. Team workflow** (how the three of us build it without blocking each other).
 
 ---
 
@@ -66,7 +66,7 @@ Until the backend is ready, import the files in `src/shared/mock/` directly.
 ```mermaid
 flowchart LR
   H[Humema Israr<br/>types · demo data · docs · QA]
-  F[Faria Mustaqim<br/>backend]
+  F[Humema Israr<br/>backend]
   A[Ayesha Mughal<br/>AI + Rovo]
   S[Sadaqat<br/>frontend]
 
@@ -96,7 +96,7 @@ gantt
   dateFormat YYYY-MM-DD
   axisFormat %b %d
 
-  section Humema Israr
+  section Humema (QA)
   Repo, types, demo method, architecture   :done, h1, 2026-12-15, 1d
   Seed dev site + workflow diagram         :h2, 2026-12-16, 2d
   Test timeline on real data               :h3, 2026-12-18, 1d
@@ -113,7 +113,7 @@ gantt
   Rovo agent + actions                     :a6, 2026-12-20, 1d
   Watch patterns                           :a7, 2026-12-21, 1d
 
-  section Faria Mustaqim
+  section Humema (BE)
   Forge app setup, first Jira calls        :f1, 2026-12-15, 1d
   Collect Jira + Confluence history        :f2, 2026-12-16, 1d
   Timeline builder                         :f3, 2026-12-17, 1d
@@ -178,7 +178,7 @@ flowchart LR
 
 - Uses types from `src/shared/types.ts`, no local copies of shapes.
 - Works on mock data **and** on the seeded dev site (or the PR says why not yet).
-- Has a test if it is math (Faria Mustaqim) or a prompt (Ayesha Mughal).
+- Has a test if it is math (Humema Israr) or a prompt (Ayesha Mughal).
 - Has a screenshot if it is UI (Sadaqat).
 - Merged to `main` through a reviewed PR.
 
@@ -196,7 +196,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | G0 | Dec 15 | Repo + types on `main`; app installs on dev site; Forge LLM test call works; Rovo visible (yes/no recorded) | Humema Israr |
 | G1 | Dec 16 | `npm run demo:check` passes; mock JSON loads in the frontend | Humema Israr |
-| G2 | Dec 18 | Vertical slice on v2.3: pick release → timeline → at least 1 finding | Humema Israr + Faria Mustaqim |
+| G2 | Dec 18 | Vertical slice on v2.3: pick release → timeline → at least 1 finding | Humema Israr |
 | G3 | Dec 19 | Replay, ranked findings, what-if and source links correct on v2.3 (match `v2.3-analysis.expected.json`) | Humema Israr |
 | G4 | Dec 20 | Rovo answers "Why did v2.3 slip?" with citations; explanations render; no P0 bugs | Humema Israr + Ayesha Mughal |
 | G5 | Dec 21 | Full smoke + Rovo checks pass twice; P0 = 0, P1 = 0; demo rehearsal under 5 min. **Feature freeze 14:00.** | Team |

@@ -3,7 +3,7 @@
  *
  * - Today (demo / until the backend lands): fixtureDataSource() reads the mock JSON in
  *   src/shared/mock and fills the link placeholders from src/shared/demo-site.json.
- * - Later (Faria): call setRovoDataSource() once in src/index.ts with a source that reads
+ * - Later (Humema): call setRovoDataSource() once in src/index.ts with a source that reads
  *   `analysis:<proj>:<ver>` and `warnings:<issueKey>` from KVS (STORAGE_KEYS in types.ts).
  *
  * src/ai never reads KVS or Jira itself for findings. It only asks this interface.

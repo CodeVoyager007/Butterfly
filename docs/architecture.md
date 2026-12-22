@@ -34,7 +34,7 @@ flowchart LR
 
     RES[Resolvers: src/index.ts<br/>getTimeline · getFindings · getWhatIf ...]
 
-    subgraph BE["Backend: src/backend (Faria Mustaqim)"]
+    subgraph BE["Backend: src/backend (Humema Israr)"]
       COL[Collector<br/>HistorySource]
       TL[Timeline builder]
       WM[Waiting map + critical path]
@@ -79,16 +79,16 @@ If the LLM fails, findings still appear with a template sentence.
 
 ## 2. Forge modules (what goes in `manifest.yml`)
 
-Faria Mustaqim owns the manifest; Ayesha Mughal adds the Rovo parts. Verify exact keys against `forge create` output
+Humema Israr owns the manifest; Ayesha Mughal adds the Rovo parts. Verify exact keys against `forge create` output
 and the Forge docs on day 1 (gate G0): Forge LLM is new and its manifest shape may differ.
 
 | Module | Key (suggested) | Purpose | Owner |
 | --- | --- | --- | --- |
 | `jira:projectPage` | `butterfly-project-page` | Main UI: picker, rewind, findings, what-if | Sadaqat |
 | `jira:issuePanel` | `butterfly-issue-panel` | Watch mode warning on a live issue | Sadaqat |
-| `function` | `resolver` | Resolver handler for both UIs | Faria Mustaqim |
-| `consumer` + `queue` (`@forge/events`) | `analysis-queue` | Runs the heavy analysis async (avoids the ~25 s resolver limit) | Faria Mustaqim |
-| `scheduledTrigger` | `watch-trigger` (interval `hour`) | Watch mode checks | Faria Mustaqim |
+| `function` | `resolver` | Resolver handler for both UIs | Humema Israr |
+| `consumer` + `queue` (`@forge/events`) | `analysis-queue` | Runs the heavy analysis async (avoids the ~25 s resolver limit) | Humema Israr |
+| `scheduledTrigger` | `watch-trigger` (interval `hour`) | Watch mode checks | Humema Israr |
 | `rovo:agent` | `butterfly-agent` | "Why did v2.3 slip?" | Ayesha Mughal |
 | `action` | `get-release-findings` (GET) | Agent reads findings | Ayesha Mughal |
 | `action` | `get-live-risks` (GET) | Agent reads watch warnings | Ayesha Mughal |
@@ -270,15 +270,15 @@ classDiagram
 
 | Type | Made by | Used by |
 | --- | --- | --- |
-| `TimelineEvent`, `Timeline` | Faria Mustaqim | Sadaqat (slider, replay), Ayesha Mughal (comment text) |
-| `CommentLabel` | Ayesha Mughal | Faria Mustaqim (waits) |
-| `Wait`, `WaitingMap` | Faria Mustaqim | Faria Mustaqim, Sadaqat (chain view), Ayesha Mughal (explanations) |
-| `Finding`, `WhatIfResult`, `AnalysisResult` | Faria Mustaqim + Ayesha Mughal (text) | Sadaqat, Rovo |
-| `WatchPattern`, `WatchWarning` | Ayesha Mughal (patterns), Faria Mustaqim (trigger) | Sadaqat (issue panel), Rovo |
+| `TimelineEvent`, `Timeline` | Humema Israr | Sadaqat (slider, replay), Ayesha Mughal (comment text) |
+| `CommentLabel` | Ayesha Mughal | Humema Israr (waits) |
+| `Wait`, `WaitingMap` | Humema Israr | Humema Israr, Sadaqat (chain view), Ayesha Mughal (explanations) |
+| `Finding`, `WhatIfResult`, `AnalysisResult` | Humema Israr + Ayesha Mughal (text) | Sadaqat, Rovo |
+| `WatchPattern`, `WatchWarning` | Ayesha Mughal (patterns), Humema Israr (trigger) | Sadaqat (issue panel), Rovo |
 
 ---
 
-## 6. The algorithm (Faria Mustaqim: this is the part judges will poke at)
+## 6. The algorithm (Humema Israr: this is the part judges will poke at)
 
 ### 6.1 Timeline
 
@@ -343,7 +343,7 @@ Ideal remaining = `total × (1 − d / plannedDays)`. On the demo data this is *
 
 `scripts/seed/schedule.mjs` is a ~60-line version of 6.4 running on the story model.
 `npm run demo:check` proves the demo numbers (11.4 days late, butterfly saves 9.4, red herrings 0).
-Faria Mustaqim's Vitest suite should load `src/shared/mock/v2.3-timeline.json`, run the real pipeline (with
+Humema Israr's Vitest suite should load `src/shared/mock/v2.3-timeline.json`, run the real pipeline (with
 labels from `comment-labels.expected.json` instead of the LLM), and compare with
 `v2.3-analysis.expected.json`: same rank order, days within ±0.5.
 

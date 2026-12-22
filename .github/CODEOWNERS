@@ -1,17 +1,16 @@
 # Who reviews what. GitHub requests these people automatically on every pull request.
 # Turn on "Require review from Code Owners" in the main branch rule (repo owner: Ayesha Mughal).
 #
-# Humema Israr   (QA, docs, architecture)  @humemaisrar-github-account
+# Humema Israr   (backend lead, QA, docs, architecture) @humemaisrar-github-account
 # Ayesha Mughal  (AI, Rovo)                @CodeVoyager007
-# Faria Mustaqim (backend)                 @fariamustaqim
 # Sadaqat        (frontend)                @sada-dev-01
 #
 # Later lines win, so the general rule comes first.
 
 *                      @humemaisrar-github-account
-/src/backend/          @fariamustaqim @humemaisrar-github-account
-/src/index.ts          @fariamustaqim @humemaisrar-github-account
-/manifest.yml          @fariamustaqim @CodeVoyager007 @humemaisrar-github-account
+/src/backend/          @humemaisrar-github-account
+/src/index.ts          @humemaisrar-github-account
+/manifest.yml          @CodeVoyager007 @humemaisrar-github-account
 /src/ai/               @CodeVoyager007 @humemaisrar-github-account
 /static/frontend/      @sada-dev-01 @humemaisrar-github-account
-/src/shared/types.ts   @humemaisrar-github-account @fariamustaqim @CodeVoyager007 @sada-dev-01
+/src/shared/types.ts   @humemaisrar-github-account @CodeVoyager007 @sada-dev-01

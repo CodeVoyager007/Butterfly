@@ -17,7 +17,7 @@ patterns, the Rovo agent with its 4 actions, and the Forge LLM module.
 | `src/ai/devCheck.ts` | DEV ONLY web trigger `ai-check`: proves Forge LLM works on the deployed app |
 | `src/ai/test/` | 28 unit tests + the 31-comment prompt test runner |
 | `src/ai/index.ts` | Everything the backend imports from `src/ai` |
-| `src/index.ts` | Forge entry. Only an AI block for now, marked for Faria |
+| `src/index.ts` | Forge entry. Only an AI block for now, marked for Humema |
 | `manifest.yml` | Rovo agent `butterfly-agent`, actions `get-release-findings` (GET), `get-live-risks` (GET), `create-follow-up-ticket` (CREATE), `create-retro-page` (CREATE), `llm` module, dev web trigger. AI blocks are marked |
 | `package.json` | Added `@forge/api`, `@forge/llm`, dev: `@anthropic-ai/sdk`, `tsx`, `@types/node`, script `ai:test` |
 | `.gitignore`, `.env.example` | `ai-test-report.json` ignored, laptop test key lines |
@@ -88,9 +88,9 @@ says to tell the user what will be created first.
    git commit -m "ai: Rovo agent and actions, Forge LLM, watch patterns, question detection"
    git push -u origin ai/full
    ```
-9. Open a PR from `ai/full` to `main` on GitHub and tag Faria (manifest, index.ts) and Humema.
+9. Open a PR from `ai/full` to `main` on GitHub and tag Humema Israr for the manifest and index.ts.
 
-## For Faria
+## For Humema Israr (backend)
 
 - `manifest.yml` and `src/index.ts`: keep the blocks marked `AI`. Add your modules around them.
   The `ai-check` web trigger is DEV ONLY: remove it before submission.

@@ -1,11 +1,11 @@
 /**
  * Butterfly shared data contracts.
  *
- * EVERY part of the app imports from this file: backend (Faria Mustaqim), AI (Ayesha Mughal),
+ * EVERY part of the app imports from this file: backend (Humema Israr), AI (Ayesha Mughal),
  * frontend (Sadaqat), demo data + tests (Humema Israr).
  *
  * Rules:
- *  - Change this file only through a PR that tags all four people.
+ *  - Change this file only through a PR that tags the whole team.
  *  - Add fields as optional first (`field?: T`) so nobody's code breaks.
  *  - All times are ISO 8601 strings in UTC, e.g. "2026-11-03T09:15:00Z".
  *  - "Day" numbers are release-relative: day 0 = release start date.
@@ -38,7 +38,7 @@ export interface SourceLink {
 
 // ---------------------------------------------------------------------------
 // Release
-// Made by: Faria Mustaqim (backend/collect)   Used by: Sadaqat, Ayesha Mughal, Rovo
+// Owner: Humema Israr (backend/collect)   Used by: Sadaqat, Ayesha Mughal, Rovo
 // ---------------------------------------------------------------------------
 
 export interface ReleaseRef {
@@ -65,7 +65,7 @@ export interface BoardColumn {
 
 // ---------------------------------------------------------------------------
 // Timeline
-// Made by: Faria Mustaqim (backend/timeline)   Used by: Sadaqat (slider), Ayesha Mughal (labels)
+// Owner: Humema Israr (backend/timeline)   Used by: Sadaqat (slider), Ayesha Mughal (labels)
 // ---------------------------------------------------------------------------
 
 export type TimelineEventType =
@@ -129,7 +129,7 @@ export interface Timeline {
 
 // ---------------------------------------------------------------------------
 // Comment labels (AI)
-// Made by: Ayesha Mughal (ai/labels)   Used by: Faria Mustaqim (waiting map), Sadaqat (icons)
+// Made by: Ayesha Mughal (ai/labels)   Used by: Humema Israr (waiting map), Sadaqat (icons)
 // ---------------------------------------------------------------------------
 
 export type CommentLabelKind = 'question' | 'decision' | 'blocker' | 'chat';
@@ -152,7 +152,7 @@ export interface CommentLabel {
 
 // ---------------------------------------------------------------------------
 // Waits + waiting map
-// Made by: Faria Mustaqim (backend/waits) using Ayesha Mughal's labels   Used by: Faria Mustaqim, Sadaqat, Ayesha Mughal
+// Owner: Humema Israr (backend/waits) using Ayesha Mughal's labels   Used by: Humema Israr, Sadaqat, Ayesha Mughal
 // ---------------------------------------------------------------------------
 
 export type WaitKind =
@@ -207,7 +207,7 @@ export interface WaitingMap {
 
 // ---------------------------------------------------------------------------
 // Findings (the butterflies)
-// Made by: Faria Mustaqim (score, what-if) + Ayesha Mughal (explanation)   Used by: Sadaqat, Rovo
+// Owner: Humema Israr (score, what-if) + Ayesha Mughal (explanation)   Used by: Sadaqat, Rovo
 // ---------------------------------------------------------------------------
 
 /**
@@ -258,7 +258,7 @@ export interface AnalysisResult {
 
 // ---------------------------------------------------------------------------
 // Watch mode
-// Made by: Faria Mustaqim (scheduled trigger) + Ayesha Mughal (patterns)   Used by: Sadaqat (issue panel), Rovo
+// Owner: Humema Israr (scheduled trigger) + Ayesha Mughal (patterns)   Used by: Sadaqat (issue panel), Rovo
 // ---------------------------------------------------------------------------
 
 export interface WatchPattern {
@@ -303,7 +303,7 @@ export interface AnalysisJobStatus {
 
 // ---------------------------------------------------------------------------
 // Resolver contracts: frontend `invoke(name, payload)` ↔ backend resolver.
-// Faria Mustaqim implements, Sadaqat calls. Names are fixed; add new ones here first.
+// Humema Israr implements, Sadaqat calls. Names are fixed; add new ones here first.
 // ---------------------------------------------------------------------------
 
 export interface ResolverContracts {
