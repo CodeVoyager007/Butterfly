@@ -504,7 +504,7 @@ export function createBackendHandlers(deps: BackendDeps): BackendHandlers {
     getIssueWarnings: (payload, context) =>
       wrap('getIssueWarnings', async () => {
         const p = rec(payload);
-        const issueKey = text(p.issueKey)?.toUpperCase();
+        const issueKey = (text(p.issueKey) ?? contextIssueKey(context))?.toUpperCase();
         if (issueKey) {
           if (!isValidIssueKey(issueKey)) return { ok: true, data: [] };
           const warnings = await getIssueWarnings(deps.store, issueKey);

@@ -215,6 +215,31 @@ describe('warnings and source links', () => {
     expect(await handlers.getIssueWarnings({ issueKey: 'PAY-29' })).toMatchObject({ ok: true, data: [] });
   });
 
+  it('uses the issue panel context to return only warnings for that issue', async () => {
+    const { handlers, store } = setup();
+    const other: WatchWarning = {
+      ...warning,
+      id: 'warn:PAY-30:page_comment:901:q',
+      issueKey: 'PAY-30',
+      startEventId: 'page_comment:901:q',
+    };
+    await saveIssueWarnings(store, 'PAY-29', [warning]);
+    await saveIssueWarnings(store, 'PAY-30', [other]);
+    await saveProjectWarnings(store, 'PAY', [warning, other]);
+    const context = {
+      extension: { issue: { key: 'PAY-29' }, project: { key: 'PAY' } },
+    };
+    const result = await handlers.getIssueWarnings({ projectKey: 'PAY' }, context);
+    expect(result).toMatchObject({ ok: true });
+    if (result.ok) expect(result.data.map((w) => w.id)).toEqual([warning.id]);
+    const project = await handlers.getIssueWarnings(
+      { projectKey: 'PAY' },
+      { extension: { project: { key: 'PAY' } } },
+    );
+    expect(project).toMatchObject({ ok: true });
+    if (project.ok) expect(project.data).toHaveLength(2);
+  });
+
   it('accepts only http(s) source links', async () => {
     const { handlers } = setup();
     expect(await handlers.openSourceLink({ url: 'https://x.atlassian.net/browse/PAY-1' })).toMatchObject({
